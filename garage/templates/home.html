@@ -3,7 +3,7 @@
 {% block body %}
 <nav class="add" aria-label="Νέα καταχώριση">
 {% for f in [vehicle.fuel1, vehicle.fuel2] if f %}<a href="{{ url_for('forms.new', vid=vehicle.id, group='fuel', fuel=f) }}"><span>{{ icon('electric' if f == 'electric' else 'fuel') }}</span>{{ 'Φόρτιση' if f == 'electric' else {'lpg': 'Υγραέριο', 'cng': 'Αέριο'}.get(f, catalog.FUELS[f][0]) if vehicle.fuel2 else 'Καύσιμα' }}</a>{% endfor %}
-{% for g, n in [('service', 'Service'), ('legal', 'Χαρτιά'), ('other', 'Άλλο'), ('odo', 'Χλμ')] %}<a href="{{ url_for('forms.new', vid=vehicle.id, group=g) }}"><span>{{ icon(g) }}</span>{{ n }}</a>{% endfor %}</nav>
+{% for g, n in [('service', 'Service'), ('legal', 'Τέλη, ΚΤΕΟ'), ('other', 'Άλλο έξοδο'), ('odo', 'Χιλιόμετρα')] %}<a href="{{ url_for('forms.new', vid=vehicle.id, group=g) }}"><span>{{ icon(g) }}</span>{{ n }}</a>{% endfor %}</nav>
 {% if backup_age is not none and backup_age > 2 %}<p class="warn">Το τελευταίο αντίγραφο ασφαλείας έγινε πριν {{ backup_age }} ημέρες. Έλεγξε τον δίσκο Seagate.</p>{% endif %}
 <section><h2>Τι έρχεται</h2>
 {% if urgent %}<ul class="list">{% for t in urgent %}{{ task_row(t) }}{% endfor %}</ul>{% else %}<p class="quiet">Τίποτα τον επόμενο μήνα.</p>{% endif %}
