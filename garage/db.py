@@ -23,7 +23,12 @@ CREATE TABLE IF NOT EXISTS entry_photos (
 CREATE TABLE IF NOT EXISTS tasks (
   id INTEGER PRIMARY KEY, vehicle_id INTEGER NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
   code TEXT, label TEXT NOT NULL, every_km INTEGER, every_months INTEGER, next_km INTEGER, next_date TEXT,
-  confirmed INTEGER NOT NULL DEFAULT 0, UNIQUE (vehicle_id, label));
+  confirmed INTEGER NOT NULL DEFAULT 0, entry_id INTEGER, prev_km INTEGER, prev_date TEXT, UNIQUE (vehicle_id, label));
+CREATE TABLE IF NOT EXISTS alerts (
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, due TEXT NOT NULL, step INTEGER NOT NULL,
+  PRIMARY KEY (task_id, due, step));
+CREATE TABLE IF NOT EXISTS chat (
+  id INTEGER PRIMARY KEY, chat_id INTEGER NOT NULL, asked_at TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL);
 """
 
 
@@ -39,6 +44,11 @@ def init(data: Path) -> None:
     conn = connect(data)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
+    have = {r["name"] for r in conn.execute("PRAGMA table_info(tasks)")}
+    for name, kind in (("entry_id", "INTEGER"), ("prev_km", "INTEGER"), ("prev_date", "TEXT")):  # βάσεις πριν τις 29/12/2026
+        if name not in have:
+            conn.execute(f"ALTER TABLE tasks ADD COLUMN {name} {kind}")
+    conn.commit()
     conn.close()
     (data / "garage.db").chmod(0o600)
 

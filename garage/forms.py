@@ -4,7 +4,7 @@ from datetime import date
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
 from . import catalog, db, photos, tasks
-from .fmt import BadInput, day, km as show_km, plain, scaled, whole
+from .fmt import BadInput, day, gr_date, km as show_km, plain, scaled, whole
 from .web import conn, vehicle_or_404
 
 bp = Blueprint("forms", __name__)
@@ -107,6 +107,14 @@ class Unsure(Exception):
     """Κάτι μοιάζει λάθος: ζητά επιβεβαίωση."""
 
 
+def _until(value: str | None) -> str | None:
+    """Λήξη που γράφει το ίδιο το έγγραφο: πιο σίγουρη από τον υπολογισμό."""
+    try:
+        return day(value)
+    except BadInput:
+        return None
+
+
 def _form(vehicle, group: str, entry=None):
     fuel = entry["fuel"] if entry else request.values.get("fuel") or vehicle["fuel1"]
     if group == "fuel" and fuel not in ((entry["fuel"],) if entry else (vehicle["fuel1"], vehicle["fuel2"])):
@@ -117,6 +125,10 @@ def _form(vehicle, group: str, entry=None):
             eid, items = _save(vehicle, group, entry, fuel)
             flash("Αποθηκεύτηκε.")
             if items and not entry and group in ("service", "legal"):
+                for r in tasks.renew(conn(), vehicle, eid, _until(request.form.get("expires"))):
+                    if r["old"] and r["new"]:
+                        flash(f"{r['label']}: η υπενθύμιση για {gr_date(r['old'])} καταργήθηκε. Επόμενη: {gr_date(r['new'])}.")
+                conn().commit()
                 return redirect(url_for("forms.following", vid=vehicle["id"], eid=eid,
                                         until=request.form.get("expires") or None))
             return redirect(url_for("main.home" if not entry else "main.history", vid=vehicle["id"]))
@@ -178,6 +190,7 @@ def delete(vid: int, eid: int):
         flash("Για διαγραφή, τσέκαρε πρώτα το «Ναι, διαγραφή».")
         return redirect(url_for("forms.edit", vid=vid, eid=eid))
     names = photos.of_entry(eid)
+    tasks.undo(conn(), eid)
     conn().execute("DELETE FROM entries WHERE id=?", (eid,))
     conn().commit()
     photos.remove(names)
@@ -202,13 +215,12 @@ def following(vid: int, eid: int):
     """Μετά από εργασία: πότε ξανά; Πρόταση που διορθώνεται με ό,τι είπε ο μηχανικός."""
     vehicle, entry = vehicle_or_404(vid), _entry(vid, eid)
     items = conn().execute("SELECT * FROM entry_items WHERE entry_id=? ORDER BY rowid", (eid,)).fetchall()
-    rows = [tasks.propose(conn(), vehicle, i["code"], i["label"], entry["date"], entry["km"]) for i in items]
-    error = None
-    try:  # λήξη που γράφει το ίδιο το έγγραφο: πιο σίγουρη από τον υπολογισμό
-        until = day(request.args.get("until"))
-    except BadInput:
-        until = None
-    if until and len(rows) == 1 and entry["grp"] == "legal":
+    km = entry["km"] if entry["km"] is not None else tasks.current_km(conn(), vehicle)
+    rows, error, until = [], None, _until(request.args.get("until"))
+    for i in items:  # όσες υπήρχαν τις έχει ήδη ανανεώσει το tasks.renew· οι υπόλοιπες είναι πρόταση
+        task = conn().execute("SELECT * FROM tasks WHERE vehicle_id=? AND label=?", (vid, i["label"])).fetchone()
+        rows.append(dict(task) if task else tasks.propose(conn(), vehicle, i["code"], i["label"], entry["date"], km))
+    if until and len(rows) == 1 and entry["grp"] == "legal" and not rows[0]["id"]:
         rows[0]["next_date"] = until
     if request.method == "POST":
         try:
@@ -261,6 +273,7 @@ def task(vid: int, tid: int):
             return redirect(url_for("forms.reminders", vid=vid))
         try:
             _store_task(vid, row, "t0_")
+            conn().execute("UPDATE tasks SET entry_id=NULL WHERE id=?", (tid,))
             conn().commit()
             flash("Αποθηκεύτηκε.")
             return redirect(url_for("forms.reminders", vid=vid))

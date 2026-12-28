@@ -10,3 +10,8 @@ systemctl --user daemon-reload
 systemctl --user enable --now garage-backup.timer
 systemctl --user enable garage.service
 systemctl --user restart garage.service
+# Το bot ξεκινά μόνο αν έχει ρυθμιστεί (deploy/telegram-setup.sh)
+cp deploy/garage-telegram.service "$HOME/.config/systemd/user/" && systemctl --user daemon-reload
+if grep -q '^TELEGRAM_CHAT_IDS=.' "$HOME/apps/garage-data/.env" 2>/dev/null; then
+  systemctl --user enable garage-telegram.service && systemctl --user restart garage-telegram.service
+fi

@@ -83,3 +83,31 @@ def propose(conn, vehicle, code: str | None, label: str, done: str, km: int | No
     return {"id": task["id"] if task else None, "code": code, "label": label, "every_km": every_km,
             "every_months": months, "next_km": km + every_km if km is not None and every_km else None,
             "next_date": next_date.isoformat() if next_date else None}
+
+
+def renew(conn, vehicle, eid: int, until: str | None = None) -> list[dict]:
+    """Νέα εργασία ή χαρτί: η υπενθύμιση που υπήρχε καταργείται και παίρνει την επόμενη ημερομηνία/χλμ.
+    `until` = λήξη γραμμένη στο έγγραφο. Παλιό χαρτί που μπαίνει εκ των υστέρων δεν γυρίζει τίποτα πίσω."""
+    entry = conn.execute("SELECT * FROM entries WHERE id=?", (eid,)).fetchone()
+    items = conn.execute("SELECT * FROM entry_items WHERE entry_id=? ORDER BY rowid", (eid,)).fetchall()
+    km, done = entry["km"] if entry["km"] is not None else current_km(conn, vehicle), []
+    for item in items:
+        old = conn.execute("SELECT * FROM tasks WHERE vehicle_id=? AND label=?", (vehicle["id"], item["label"])).fetchone()
+        newer = conn.execute("SELECT 1 FROM entries e JOIN entry_items i ON i.entry_id=e.id WHERE e.vehicle_id=? AND i.label=? "
+                             "AND e.date>?", (vehicle["id"], item["label"], entry["date"])).fetchone()
+        if old is None or newer:
+            continue
+        new = propose(conn, vehicle, item["code"], item["label"], entry["date"], km)
+        if until and len(items) == 1 and entry["grp"] == "legal":
+            new["next_date"] = until
+        elif any(old[k] and new[k] and new[k] < old[k] for k in ("next_date", "next_km")):
+            continue
+        db.update(conn, "tasks", old["id"], {"next_km": new["next_km"], "next_date": new["next_date"], "confirmed": 0,
+                                             "entry_id": eid, "prev_km": old["next_km"], "prev_date": old["next_date"]})
+        done.append({"label": item["label"], "old": old["next_date"], "new": new["next_date"]})
+    return done
+
+
+def undo(conn, eid: int) -> None:
+    """Η καταχώριση διαγράφεται: η υπενθύμιση που είχε ανανεώσει ξαναγίνεται όπως ήταν."""
+    conn.execute("UPDATE tasks SET next_km=prev_km, next_date=prev_date, entry_id=NULL WHERE entry_id=?", (eid,))

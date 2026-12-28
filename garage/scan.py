@@ -105,7 +105,7 @@ def call_claude(images: list[bytes], prompt: str, data: Path) -> str:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise ScanError("Διαβάζεται ήδη μια φωτογραφία. Δοκίμασε σε λίγο.") from None
+            raise ScanError("Το Claude απαντά ήδη σε κάτι άλλο. Δοκίμασε σε λίγο.") from None
         try:
             proc = subprocess.run(cmd, input=json.dumps(message) + "\n", capture_output=True, text=True,
                                   timeout=TIMEOUT, cwd=base / "work", env=env)

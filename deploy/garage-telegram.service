@@ -1,0 +1,14 @@
+[Unit]
+Description=Γκαράζ: Telegram bot (ειδοποιήσεις και chat, μόνο επιτρεπτά άτομα)
+
+[Service]
+WorkingDirectory=%h/apps/garage
+Environment=GARAGE_DATA=%h/apps/garage-data
+UMask=0077
+ExecStart=%h/apps/garage/.venv/bin/python -m garage.bot
+Restart=always
+RestartSec=30
+RestartPreventExitStatus=2
+
+[Install]
+WantedBy=default.target

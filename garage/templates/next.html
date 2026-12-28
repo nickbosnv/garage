@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% from "_m.html" import csrf, interval_fields with context %}
 {% block body %}<h1>Πότε ξανά;</h1><p>Αυτή είναι μόνο πρόταση. Διόρθωσέ την με ό,τι είπε ο μηχανικός, ή άφησε κενό ό,τι δεν χρειάζεται υπενθύμιση.</p>
-{% if entry.km is none %}<p class="quiet">Δεν έγραψες χιλιόμετρα, οπότε δεν προτείνεται επόμενη ένδειξη.</p>{% endif %}
+{% if entry.km is none and rows|selectattr('every_km')|list %}<p class="quiet">Δεν έγραψες χιλιόμετρα, οπότε μετράει από την τελευταία γνωστή ένδειξη.</p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <form method="post">{{ csrf() }}{% for r in rows %}<section class="card"><h2>{{ r.label }}</h2>{{ interval_fields(r, 't' ~ loop.index0 ~ '_') }}</section>{% endfor %}
 <button class="btn main wide">Αποθήκευση</button> <a class="btn wide" href="{{ url_for("main.home", vid=vehicle.id) }}">Όχι τώρα</a></form>{% endblock %}

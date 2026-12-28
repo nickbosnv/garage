@@ -1,10 +1,10 @@
 import json
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
-from garage import backup, db, fmt, photos, scan, stats, tasks
+from garage import alerts, ask, backup, bot, db, fmt, photos, scan, stats, tasks, telegram
 from garage.web import create_app
 
 
@@ -240,3 +240,100 @@ def test_pdf_pages_become_images(client, monkeypatch):
     assert 'name="expires" value="2099-05-06"' in r.text
     r = post(client, f"/v/{v['id']}/new/legal", item="insurance", cost="210,50", expires="2099-05-06")
     assert 'value="2099-05-06"' in client.get(r.location).text
+
+
+def test_new_paper_replaces_reminder(client):
+    conn, v = make(client)
+    today, due = date.today(), date.today() + timedelta(days=14)
+    row = lambda: conn.execute("SELECT * FROM tasks WHERE code='kteo'").fetchone()
+    conn.execute("UPDATE tasks SET next_date=?, confirmed=1 WHERE code='kteo'", (due.isoformat(),))
+    conn.commit()
+    r = post(client, f"/v/{v['id']}/new/legal", item="kteo", date=today.isoformat(), cost="50")
+    later = fmt.add_months(due, 24).isoformat()
+    assert row()["next_date"] == later  # χωρίς να πατηθεί τίποτα στη δεύτερη σελίδα
+    page = client.get(r.location).text
+    assert "καταργήθηκε" in page and f'value="{later}"' in page
+    assert conn.execute("SELECT COUNT(*) FROM tasks WHERE code='kteo'").fetchone()[0] == 1
+    old = (today - timedelta(days=900)).isoformat()
+    post(client, f"/v/{v['id']}/new/legal", item="kteo", date=old, cost="50")
+    assert row()["next_date"] == later  # παλιό χαρτί δεν τη γυρίζει πίσω
+    eid = row()["entry_id"]
+    post(client, f"/v/{v['id']}/entry/{eid}/delete", sure="on")
+    assert row()["next_date"] == due.isoformat()
+    post(client, f"/v/{v['id']}/new/legal", item="kteo", date=today.isoformat(), cost="50", expires="2099-05-06")
+    assert row()["next_date"] == "2099-05-06"
+
+
+def test_old_database_gets_new_columns(tmp_path):
+    import sqlite3
+    old = sqlite3.connect(tmp_path / "garage.db")
+    old.execute("CREATE TABLE tasks (id INTEGER PRIMARY KEY, vehicle_id INTEGER, code TEXT, label TEXT, every_km INTEGER, "
+                "every_months INTEGER, next_km INTEGER, next_date TEXT, confirmed INTEGER)")
+    old.close()
+    db.init(tmp_path)
+    db.init(tmp_path)
+    assert {"entry_id", "prev_km", "prev_date"} <= {r["name"] for r in db.connect(tmp_path).execute("PRAGMA table_info(tasks)")}
+
+
+class FakeApi:
+    def __init__(self, broken=()):
+        self.sent, self.broken = [], broken
+
+    def send(self, chat_id, text):
+        if chat_id in self.broken:
+            raise telegram.TelegramError("x")
+        self.sent.append((chat_id, text))
+
+    def typing(self, chat_id):
+        pass
+
+
+def test_alerts_once_per_step(client):
+    conn, v = make(client)
+    conn.execute("DELETE FROM tasks")
+    due = date(2027, 5, 24)
+    conn.execute("INSERT INTO tasks (vehicle_id, code, label, next_date, confirmed) VALUES (?,'kteo','ΚΤΕΟ',?,1)", (v["id"], due.isoformat()))
+    conn.commit()
+    sent = []
+    for back in range(40, -4, -1):
+        alerts.run(conn, sent.append, due - timedelta(days=back))
+    assert [re.search(r"ΚΤΕΟ: (.*)", s)[1] for s in sent] == [
+        "σε 30 ημέρες, 24/05/2027", "σε 7 ημέρες, 24/05/2027", "αύριο, 24/05/2027", "έληξε στις 24/05/2027"]
+    conn.execute("UPDATE tasks SET next_date=NULL, next_km=10900")
+    assert alerts.run(conn, sent.append, due) == 1 and "σε 900 χλμ" in sent[-1] and alerts.run(conn, sent.append, due) == 0
+
+
+def test_bot_alerts_and_chat(client, monkeypatch):
+    conn, v = make(client)
+    fill(client, v["id"], 1, 10500, "20")
+    conn.execute("UPDATE tasks SET next_date=? WHERE code='kteo'", (date.today().isoformat(),))
+    conn.commit()
+    state, morning = {}, datetime.combine(date.today(), datetime.min.time()).replace(hour=9)
+    with pytest.raises(telegram.TelegramError):
+        bot.morning(conn, client.data, FakeApi((1, 2)), [1, 2], state, morning)
+    api = FakeApi((1,))
+    bot.morning(conn, client.data, api, [1, 2], state, morning.replace(hour=8))
+    assert not api.sent and not state
+    bot.morning(conn, client.data, api, [1, 2], state, morning)
+    bot.morning(conn, client.data, api, [1, 2], state, morning)
+    assert len(api.sent) == 1 and "λήγει σήμερα" in api.sent[0][1]
+    prompts = []
+    monkeypatch.setattr(scan, "call_claude", lambda images, prompt, data: prompts.append(prompt) or "**36,00 €** <σύνολο>")
+    say = lambda chat, text: bot.handle(conn, client.data, api, [2], {"message": {"chat": {"id": chat}, "text": text}})
+    say(99, "πόσα;")
+    assert not prompts and len(api.sent) == 1
+    say(2, "πόσα έδωσα;")
+    say(2, "και πέρσι;")
+    assert "36,00 €" in prompts[0] and "πόσα έδωσα;" in prompts[1] and "Απάντησες" in prompts[1]
+    say(2, "/new")
+    say(2, "ξανά")
+    assert "Απάντησες" not in prompts[-1]
+    assert telegram.to_html("# Τίτλος\n- **α** <b>") == "<b>Τίτλος</b>\n• <b>α</b> &lt;b&gt;"
+    assert all(len(p) <= telegram.LIMIT for p in telegram.split("α" * 9000))
+
+
+def test_setup_env_keeps_other_keys(tmp_path):
+    (tmp_path / ".env").write_text("A=1\nTELEGRAM_CHAT_IDS=5\n")
+    bot.write_env(tmp_path, {"TELEGRAM_CHAT_IDS": "5 6"})
+    assert (tmp_path / ".env").read_text() == "A=1\nTELEGRAM_CHAT_IDS=5 6\n"
+    assert (tmp_path / ".env").stat().st_mode & 0o777 == 0o600
