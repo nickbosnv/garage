@@ -93,3 +93,6 @@ fieldset{border:0;padding:0;margin:0 0 15px}legend{font-weight:600;font-size:15p
 
 /* Στενά κινητά */
 @media(max-width:359px){.odo span{width:36px;height:54px}.odo b{font-size:35px;line-height:54px}.add{flex-wrap:wrap;row-gap:14px}.add a{flex:0 0 31%}.tabs a{font-size:11px}}
+
+/* Καλωσόρισμα */
+.hello{text-align:center;padding-bottom:18px}.hello img{display:block;margin:-6px auto -26px}.hello b{font-size:30px;font-weight:750;letter-spacing:-.015em}

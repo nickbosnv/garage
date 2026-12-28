@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="light dark"><meta name="theme-color" content="#2f3338">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Γκαράζ"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-<link rel="icon" href="{{ url_for('static', filename='icon-192.png') }}"><link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
+<link rel="icon" href="{{ url_for('static', filename='logo.svg') }}" type="image/svg+xml"><link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
 <link rel="preload" href="{{ url_for('static', filename='commissioner-greek.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script src="{{ url_for('static', filename='app.js') }}" defer></script></head>
 <body>{% set ep = request.endpoint or '' %}<header class="road">{% if vehicles %}<nav class="garage" aria-label="Οχήματα">
