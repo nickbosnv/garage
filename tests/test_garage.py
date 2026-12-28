@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from garage import alerts, ask, backup, bot, db, fmt, photos, scan, stats, tasks, telegram
+from garage import alerts, ask, backup, bot, db, fmt, photos, scan, stats, tasks, telegram, trip
 from garage.web import create_app
 
 
@@ -337,3 +337,73 @@ def test_setup_env_keeps_other_keys(tmp_path):
     bot.write_env(tmp_path, {"TELEGRAM_CHAT_IDS": "5 6"})
     assert (tmp_path / ".env").read_text() == "A=1\nTELEGRAM_CHAT_IDS=5 6\n"
     assert (tmp_path / ".env").stat().st_mode & 0o777 == 0o600
+
+
+def encode(points):
+    out, last = "", (0, 0)
+    for p in points:
+        now = tuple(round(x * 1e6) for x in p)
+        for d in (now[0] - last[0], now[1] - last[1]):
+            d = ~(d << 1) if d < 0 else d << 1
+            while d >= 32:
+                out, d = out + chr((32 | d & 31) + 63), d >> 5
+            out += chr(d + 63)
+        last = now
+    return out
+
+
+def fake_net(monkeypatch, asked):
+    main, ramp = trip.STATIONS[0], next(s for s in trip.STATIONS if s["side"])
+    assert not main["side"]
+    (a, b), (c, d) = main["points"][0], ramp["points"][0]
+    road = [(a - .01, b), (a + .01, b), (c - .01, d + .0002), (c + .01, d + .0002)]  # περνά ~17 μ. δίπλα από τον πλευρικό
+    make_trip = lambda line, km, sec, toll: {"legs": [{"shape": encode(line)}], "summary": {"length": km, "time": sec, "has_toll": toll, "has_ferry": False}}
+
+    def fetch(url, body=None, timeout=0):
+        asked.append((url, body))
+        if "photon" in url:
+            return json.dumps({"features": [{"properties": {"name": "Πόλη", "country": "Ελλάς"}, "geometry": {"coordinates": [23.7, 38.0]}}]}).encode()
+        if body:
+            free = "costing_options" in body
+            return json.dumps({"trip": make_trip(road, 120 if free else 100, 9000 if free else 3700, not free)}).encode()
+        raise OSError("χωρίς δίκτυο")
+    monkeypatch.setattr(trip, "fetch", fetch)
+    return main
+
+
+def test_trip_costs(client, monkeypatch):
+    conn, v = make(client)
+    asked = []
+    main = fake_net(monkeypatch, asked)
+    assert client.get(f"/v/{v['id']}/trip").status_code == 200
+    fill(client, v["id"], 20, 10000, "40")
+    fill(client, v["id"], 3, 10500, "30", price="2,000")
+    url = f"/v/{v['id']}/trip"
+    r = client.get(url, query_string={"from": "Α", "to": "Β", "to_ll": "39.10000,22.50000", "people": "2", "use": "6,0", "both": "on"})
+    toll = main["prices"][max(y for y in main["prices"] if int(y) <= date.today().year)][1]
+    assert r.status_code == 200 and "Πιο γρήγορη" in r.text and "χωρίς διόδια" in r.text
+    assert fmt.eur(2400 + 2 * toll) in r.text and fmt.eur(1200 + toll) in r.text and fmt.eur(2880) in r.text
+    assert r.text.count('class="tolls"') == 1 and "2 ώ. 4 λ." in r.text
+    assert "tile.openstreetmap.org" in r.headers["Content-Security-Policy"] and "openstreetmap" not in client.get("/").headers["Content-Security-Policy"]
+    sent = json.dumps([b for _, b in asked if b])
+    assert "39.1" in sent and "Δοκιμή" not in str(asked)
+    assert 'value="Πόλη"' in client.get(url).text  # θυμάται την αφετηρία
+    assert client.get(url, query_string={"from": "Α", "to": ""}).status_code == 400
+    assert client.get("/trip/places?q=Ξψω").json[0]["ll"] == "38.00000,23.70000"
+    assert client.get("/trip/places?q=ΘΕΣΣΑΛΟΝΙΚ").json[0]["name"] == "Θεσσαλονίκη"
+    monkeypatch.setattr(trip, "fetch", lambda *a, **k: (_ for _ in ()).throw(OSError()))
+    r = client.get(url, query_string={"from": "Α", "from_ll": "38.1,23.1", "to": "Β", "to_ll": "39.1,22.5"})
+    assert r.status_code == 400 and "δεν απαντά" in r.text
+
+
+def test_toll_table():
+    names = [s["name"] for s in trip.STATIONS]
+    assert len(names) == len(set(names)) > 100
+    for s in trip.STATIONS:
+        assert s["points"] and all(34 < a < 42 and 19 < b < 30 for a, b in s["points"])
+        assert all(0 < moto <= car < 2000 for moto, car in s["prices"].values())
+    main = next(s for s in trip.STATIONS if "2027" in s["prices"] and not s["side"])
+    (a, b), line = main["points"][0], [(main["points"][0][0] - .01, main["points"][0][1]), (main["points"][0][0] + .01, main["points"][0][1])]
+    cost = lambda kind, year: next(t["cost"] for t in trip.tolls(line, kind, date(year, 1, 1)) if t["name"] == main["name"])
+    assert cost("car", 2026) == main["prices"]["2026"][1] and cost("moto", 2027) == main["prices"]["2027"][0]
+    assert cost("car", 2030) == main["prices"][max(main["prices"])][1]

@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_m.html" import field, icon with context %}
+{% macro place(name, label, extra='') %}<div class="field place" data-place><label for="p-{{ name }}">{{ label }}</label>
+<input id="p-{{ name }}" name="{{ name }}" value="{{ f.get(name, '') }}" autocomplete="off" maxlength="80" enterkeyhint="search" {{ extra }}><input type="hidden" name="{{ name }}_ll" value="{{ f.get(name ~ '_ll', '') }}"><ul hidden></ul></div>{% endmacro %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='leaflet.css') }}"><script src="{{ url_for('static', filename='leaflet.js') }}" defer></script><script src="{{ url_for('static', filename='trip.js') }}" defer></script>{% endblock %}
+{% block body %}<h1>Ταξίδι</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if routes %}<div id="map" data-trip="{{ shown }}" role="img" aria-label="Χάρτης με τις διαδρομές"></div>
+<section class="routes" aria-label="Διαδρομές">{% for r in routes %}<details name="route"{% if loop.first %} open{% endif %}><summary>
+<span class="what"><b>{{ r.label }}</b><small>{{ r.km|km }} χλμ, {{ r.time }}</small></span><span class="sum">{{ r.total|eur }}</span></summary>
+<dl><dt>{{ catalog.FUELS[fuel][0] }}, {{ r.qty|number(1) }} {{ facts.unit }}</dt><dd>{{ r.fuel|eur }}</dd>
+<dt>Διόδια{% if f.both and r.tolls %}, δύο κατευθύνσεις{% endif %}</dt><dd>{{ 'άγνωστα' if r.unknown else r.toll|eur }}</dd>
+{% if people > 1 %}<dt>Το άτομο, για {{ people }}</dt><dd>{{ r.each|eur }}</dd>{% endif %}</dl>
+{% if r.unknown %}<p class="quiet">Η διαδρομή έχει διόδια που δεν ξέρουμε την τιμή τους. Δεν μπήκαν στο σύνολο.</p>{% endif %}
+{% if r.ferry %}<p class="quiet">Έχει και πλοίο. Το εισιτήριο δεν μπήκε στο σύνολο.</p>{% endif %}
+{% if r.tolls %}<ul class="tolls">{% for t in r.tolls %}<li><span>{{ t.name }}{% if t.year != year %} <small>τιμή {{ t.year }}</small>{% endif %}</span><span>{{ t.cost|eur }}</span></li>{% endfor %}</ul>{% endif %}</details>{% endfor %}</section>
+<p class="quiet">Με {{ f.use }} {{ facts.unit }} στα 100 χλμ και {{ price|milli(3) }} € το {{ 'κιλό' if facts.unit == 'kg' else 'kWh' if facts.unit == 'kWh' else 'λίτρο' }}. {% if f.both %}Η επιστροφή μετριέται ίδια με το πήγαινε. {% endif %}Ο χρόνος δεν μετρά την κίνηση. Διόδια εκτός Ελλάδας δεν υπολογίζονται.</p>{% endif %}
+<form class="card" data-busy="Ψάχνω διαδρομές…"><input type="hidden" name="fuel" value="{{ fuel }}">
+{% if fuels|length > 1 %}<nav class="chips">{% for x in fuels %}<a href="?fuel={{ x }}"{% if x == fuel %} class="on"{% endif %}>{{ catalog.FUELS[x][0] }}</a>{% endfor %}</nav>{% endif %}
+{{ place('from', 'Από', 'required') }}{{ place('to', 'Προς', 'required') }}{{ place('stop', 'Στάση (προαιρετικά)') }}
+<label class="tick"><input type="checkbox" name="both"{% if f.both %} checked{% endif %}> Με επιστροφή</label>
+<div class="two">{{ field('people', 'Άτομα', f.get('people', '1'), mode='numeric') }}{{ field('use', facts.unit ~ ' στα 100 χλμ', f.use, mode='decimal', hint='' if facts.measured else 'Εκτίμηση, διόρθωσέ την') }}</div>
+{% if facts.measured %}<p class="quiet">Η κατανάλωση είναι ο μέσος όρος από τα γεμίσματά σου.</p>{% endif %}
+{% if facts.last or facts.today %}<fieldset class="checks"><legend>Τιμή καυσίμου</legend>
+{% if facts.last %}<label><input type="radio" name="src" value="last"{% if src == 'last' %} checked{% endif %}><span><b>{{ facts.last.price|milli(3) }} €</b> <small>το τελευταίο γέμισμα, {{ facts.last.date|gr_date }}</small></span></label>{% endif %}
+{% if facts.today %}<label><input type="radio" name="src" value="today"{% if src == 'today' %} checked{% endif %}><span><b>{{ facts.today.price|milli(3) }} €</b> <small>μέση τιμή χώρας, {{ facts.today.date|gr_date }}</small></span></label>{% endif %}</fieldset>{% endif %}
+{{ field('price', 'Άλλη τιμή (προαιρετικά)' if facts.last or facts.today else 'Τιμή ανά ' ~ facts.unit, f.get('price', ''), mode='decimal') }}
+<button class="btn main wide">Υπολόγισε</button></form>{% endblock %}

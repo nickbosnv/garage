@@ -96,8 +96,8 @@ def create_app(data: Path | None = None) -> Flask:
     app.context_processor(_context)
     app.register_error_handler(Exception, _error)
     app.teardown_appcontext(lambda exc: g.pop("conn").close() if "conn" in g else None)
-    from . import forms, photos, vehicles
-    for blueprint in (bp, forms.bp, photos.bp, vehicles.bp):
+    from . import forms, photos, trip, vehicles
+    for blueprint in (bp, forms.bp, photos.bp, trip.bp, vehicles.bp):
         app.register_blueprint(blueprint)
     return app
 

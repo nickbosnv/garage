@@ -7,7 +7,7 @@
 <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
 <link rel="icon" href="{{ url_for('static', filename='logo.svg') }}" type="image/svg+xml"><link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
 <link rel="preload" href="{{ url_for('static', filename='commissioner-greek.woff2') }}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script src="{{ url_for('static', filename='app.js') }}" defer></script></head>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script src="{{ url_for('static', filename='app.js') }}" defer></script>{% block head %}{% endblock %}</head>
 {% set ep = request.endpoint or '' %}<body{% if ep == 'main.home' %} class="at-home"{% endif %}><header class="road">{% if vehicles %}<nav class="garage" aria-label="Οχήματα">
 {% for x in vehicles %}<a href="{{ url_for('main.home', vid=x.id) }}"{% if vehicle and vehicle.id == x.id %} class="on" aria-current="true"{% endif %}>{{ icon(x.kind) }}<span>{{ x.name }}</span>{% if x.plate %}{{ plate(x) }}{% endif %}</a>{% endfor %}
 <a class="more" href="{{ url_for('vehicles.new') }}" aria-label="Νέο όχημα">{{ icon('plus') }}</a></nav>{% endif %}{% block top %}{% endblock %}</header>
@@ -15,6 +15,7 @@
 {% if vehicle and vehicles %}<nav class="tabs" aria-label="Μενού">
 <a href="{{ url_for('main.home', vid=vehicle.id) }}"{% if ep == 'main.home' %} class="on" aria-current="page"{% endif %}>{{ icon('home') }}Αρχική</a>
 <a href="{{ url_for('main.history', vid=vehicle.id) }}"{% if ep in ('main.history', 'forms.edit') %} class="on" aria-current="page"{% endif %}>{{ icon('list') }}Ιστορικό</a>
+<a href="{{ url_for('trip.plan', vid=vehicle.id) }}"{% if ep == 'trip.plan' %} class="on" aria-current="page"{% endif %}>{{ icon('route') }}Ταξίδι</a>
 <a class="snap" href="{{ url_for('photos.capture', vid=vehicle.id) }}"><span>{{ icon('camera') }}</span>Φωτό</a>
 <a href="{{ url_for('forms.reminders', vid=vehicle.id) }}"{% if ep in ('forms.reminders', 'forms.task') %} class="on" aria-current="page"{% endif %}>{{ icon('bell') }}Θύμισέ μου</a>
 <a href="{{ url_for('main.statistics', vid=vehicle.id) }}"{% if ep == 'main.statistics' %} class="on" aria-current="page"{% endif %}>{{ icon('chart') }}Έξοδα</a></nav>{% endif %}
