@@ -1,8 +1,9 @@
 {% extends "base.html" %}{% from "_m.html" import csrf, field, icon with context %}
 {% block body %}{% set check = check|default([]) %}{% set names = {'fuel': 'Φόρτιση' if fuel == 'electric' else 'Ανεφοδιασμός', 'service': 'Service', 'legal': 'Χαρτιά', 'other': 'Άλλο έξοδο', 'odo': 'Χιλιόμετρα'} %}<h1>{{ names[group] }}</h1>
-{% if scanned %}<p class="flash">Έλεγξε τα στοιχεία και πάτα Αποθήκευση.{% if check %} Ό,τι έχει κίτρινο πλαίσιο δεν διαβάστηκε καθαρά.{% endif %}</p>{% elif not entry and group != 'other' %}<p class="quiet"><a href="{{ url_for('photos.capture', vid=vehicle.id) }}">Συμπλήρωσέ το από φωτογραφία</a></p>{% endif %}
+{% if scanned %}<p class="flash">Έλεγξε τα στοιχεία και πάτα Αποθήκευση.{% if check %} Ό,τι έχει κίτρινο πλαίσιο δεν διαβάστηκε καθαρά.{% endif %}</p>{% elif not entry and group != 'other' %}<p class="quiet"><a href="{{ url_for('photos.capture', vid=vehicle.id) }}">Συμπλήρωσέ το από φωτογραφία ή PDF</a></p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <form method="post" class="card"{% if action %} action="{{ action }}"{% endif %} {% if group == 'fuel' %}data-fuel{% endif %}>{{ csrf() }}{% if group == 'fuel' %}<input type="hidden" name="fuel" value="{{ fuel }}">{% endif %}
+{% if v.expires %}<input type="hidden" name="expires" value="{{ v.expires }}">{% endif %}
 {% if warning %}<div class="warn" role="alert"><p>{{ warning }}</p><label class="tick"><input type="checkbox" name="sure"> Είναι σωστό, αποθήκευσέ το</label></div>{% endif %}
 <div class="two">{{ field('date', 'Ημερομηνία', v.date or today, type='date', extra='max=' ~ today ~ ' required', check='date' in check) }}
 {{ field('km', 'Χιλιόμετρα', v.km, mode='numeric', hint='Τελευταία: ' ~ known_km|km, check='km' in check) }}</div>

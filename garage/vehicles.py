@@ -43,7 +43,7 @@ def new():
 @bp.post("/vehicles/scan")
 def scan_licence():
     """Διαβάζει την άδεια και ΜΟΝΟ προσυμπληρώνει τη φόρμα. Τίποτα δεν αποθηκεύεται εδώ."""
-    photos = [f.read() for f in request.files.getlist("photo") if f.filename][:scan.MAX_PHOTOS]
+    photos = [f.read() for f in request.files.getlist("photo") if f.filename]
     try:
         if not photos:
             raise scan.ScanError("Διάλεξε ή βγάλε μια φωτογραφία της άδειας.")

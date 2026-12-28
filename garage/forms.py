@@ -117,7 +117,8 @@ def _form(vehicle, group: str, entry=None):
             eid, items = _save(vehicle, group, entry, fuel)
             flash("Αποθηκεύτηκε.")
             if items and not entry and group in ("service", "legal"):
-                return redirect(url_for("forms.following", vid=vehicle["id"], eid=eid))
+                return redirect(url_for("forms.following", vid=vehicle["id"], eid=eid,
+                                        until=request.form.get("expires") or None))
             return redirect(url_for("main.home" if not entry else "main.history", vid=vehicle["id"]))
         except BadInput as exc:
             error = str(exc)
@@ -203,6 +204,12 @@ def following(vid: int, eid: int):
     items = conn().execute("SELECT * FROM entry_items WHERE entry_id=? ORDER BY rowid", (eid,)).fetchall()
     rows = [tasks.propose(conn(), vehicle, i["code"], i["label"], entry["date"], entry["km"]) for i in items]
     error = None
+    try:  # λήξη που γράφει το ίδιο το έγγραφο: πιο σίγουρη από τον υπολογισμό
+        until = day(request.args.get("until"))
+    except BadInput:
+        until = None
+    if until and len(rows) == 1 and entry["grp"] == "legal":
+        rows[0]["next_date"] = until
     if request.method == "POST":
         try:
             for n, row in enumerate(rows):

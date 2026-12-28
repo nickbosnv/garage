@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% from "_m.html" import csrf, field, picker with context %}{% block title %}{{ 'Στοιχεία οχήματος' if editing else 'Νέο όχημα' }}{% endblock %}
 {% block body %}<h1>{{ 'Στοιχεία οχήματος' if editing else 'Νέο όχημα' }}</h1>{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% if not editing and not scanned %}<form method="post" class="card" enctype="multipart/form-data" action="{{ url_for('vehicles.scan_licence') }}" data-busy="Διαβάζω την άδεια, θέλει λίγο χρόνο…">{{ csrf() }}
-<h2>Από φωτογραφία της άδειας</h2><p>Έως 3 φωτογραφίες, μαζί με τη σελίδα που έχει κωδικούς όπως D.1 και P.1.</p>
+<h2>Από φωτογραφία της άδειας</h2><p>Έως 3 φωτογραφίες ή σελίδες PDF, μαζί με τη σελίδα που έχει κωδικούς όπως D.1 και P.1.</p>
 {{ picker("Βγάλε ή διάλεξε φωτογραφία") }}
 <button class="btn main">Διάβασε την άδεια</button><p class="quiet">Στέλνονται στο Claude μόνο για ανάγνωση και δεν κρατιούνται εδώ. Κάλυψε όνομα και διεύθυνση αν δεν θες να σταλούν.</p></form><h2 class="apart">Ή με το χέρι</h2>{% endif %}
 {% if scanned %}<p class="flash">Η άδεια διαβάστηκε. Έλεγξε τα στοιχεία πριν αποθηκεύσεις.</p>{% endif %}

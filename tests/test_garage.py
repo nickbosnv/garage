@@ -220,3 +220,23 @@ def test_photo_parse_rejects_nonsense(client, monkeypatch):
     assert "ΚΤΕΟ" in got["extra"] and "Λάμπα  εμπρός" in got["extra"]
     assert snap(client, v["id"], monkeypatch, type="cat").status_code == 400
     assert not list((client.data / "photos").glob("*"))
+
+
+def test_pdf_pages_become_images(client, monkeypatch):
+    import io
+    from PIL import Image
+    pages, raw = [Image.new("RGB", (300, 420), c) for c in ("white", "red", "blue", "green", "black")], io.BytesIO()
+    pages[0].save(raw, "PDF", save_all=True, append_images=pages[1:])
+    images, more = scan.load([raw.getvalue()], 4)
+    assert len(images) == 4 and more and all(i[:2] == b"\xff\xd8" for i in images)
+    with pytest.raises(scan.ScanError):
+        scan.load([b"%PDF-1.4 broken"], 4)
+    conn, v = make(client)
+    monkeypatch.setattr(scan, "call_claude", lambda *a: json.dumps({"type": "legal", "cost": 210.5, "items": ["insurance"], "expires": "2099-05-06"}))
+    with client.session_transaction() as s:
+        token = s["csrf"]
+    r = client.post(f"/v/{v['id']}/photo", data={"csrf_token": token, "photo": (io.BytesIO(raw.getvalue()), "a.pdf")})
+    assert r.status_code == 200 and "210,50" in r.text and "πρώτες 4" in r.text and r.text.count('name="photos"') == 4
+    assert 'name="expires" value="2099-05-06"' in r.text
+    r = post(client, f"/v/{v['id']}/new/legal", item="insurance", cost="210,50", expires="2099-05-06")
+    assert 'value="2099-05-06"' in client.get(r.location).text
