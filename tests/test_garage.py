@@ -318,7 +318,7 @@ def test_bot_alerts_and_chat(client, monkeypatch):
     bot.morning(conn, client.data, api, [1, 2], state, morning)
     assert len(api.sent) == 1 and "λήγει σήμερα" in api.sent[0][1]
     prompts = []
-    monkeypatch.setattr(scan, "call_claude", lambda images, prompt, data: prompts.append(prompt) or "**36,00 €** <σύνολο>")
+    monkeypatch.setattr(scan, "call_claude", lambda images, prompt, data, model: prompts.append(prompt) or "**36,00 €** <σύνολο>")
     say = lambda chat, text: bot.handle(conn, client.data, api, [2], {"message": {"chat": {"id": chat}, "text": text}})
     say(99, "πόσα;")
     assert not prompts and len(api.sent) == 1

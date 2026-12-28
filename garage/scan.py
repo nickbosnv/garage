@@ -85,7 +85,7 @@ def load(files: list[bytes], limit: int) -> tuple[list[bytes], bool]:
     return images, more
 
 
-def call_claude(images: list[bytes], prompt: str, data: Path) -> str:
+def call_claude(images: list[bytes], prompt: str, data: Path, model: str = MODEL) -> str:
     token = load_env(data).get("CLAUDE_CODE_OAUTH_TOKEN")
     if not token:
         raise ScanError("Η ανάγνωση δεν έχει ρυθμιστεί (λείπει το κλειδί του Claude). Συμπλήρωσε με το χέρι.")
@@ -97,7 +97,7 @@ def call_claude(images: list[bytes], prompt: str, data: Path) -> str:
                                             "data": base64.b64encode(i).decode()}} for i in images]
     message = {"type": "user", "message": {"role": "user", "content": [*content, {"type": "text", "text": prompt}]}}
     exe = shutil.which("claude") or str(Path.home() / ".local/bin/claude")
-    cmd = [exe, "-p", "--model", MODEL, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+    cmd = [exe, "-p", "--model", model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
            "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence"]
     env = {"HOME": os.environ.get("HOME", str(Path.home())), "PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8",
            "CLAUDE_CONFIG_DIR": str(base / "config"), "CLAUDE_CODE_OAUTH_TOKEN": token}

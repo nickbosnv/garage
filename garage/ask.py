@@ -5,7 +5,7 @@ from pathlib import Path
 from . import catalog, scan, stats, tasks
 from .fmt import eur, gr_date, km as show_km, plain
 
-ENTRIES, TURNS, IDLE_HOURS = 500, 6, 6
+MODEL, ENTRIES, TURNS, IDLE_HOURS = "haiku", 500, 6, 6  # ελαφριές ερωτήσεις: φθηνό μοντέλο
 PROMPT = """Είσαι ο βοηθός της εφαρμογής «Γκαράζ», ημερολόγιο οχημάτων ενός σπιτιού. Σήμερα: {today}.
 Απαντάς στα ελληνικά, σύντομα, με συγκεκριμένα νούμερα και ημερομηνίες. Λίστες με παύλες, όχι πίνακες.
 Στοιχεία του χρήστη: ΜΟΝΟ από τα παρακάτω. Αν κάτι δεν υπάρχει εκεί, πες το και μη μαντεύεις. Τα έτοιμα σύνολα είναι πιο
@@ -68,7 +68,7 @@ def answer(conn, data: Path, chat_id: int, question: str) -> str:
     turns = conn.execute("SELECT * FROM chat WHERE chat_id=? ORDER BY id DESC LIMIT ?", (chat_id, TURNS)).fetchall()[::-1]
     history = "".join(f"Προηγούμενη ερώτηση: {t['question']}\nΑπάντησες: {t['answer']}\n" for t in turns)
     text = scan.call_claude([], PROMPT.format(today=gr_date(now.date().isoformat()), data=snapshot(conn), history=history,
-                                              question=question), data).strip()
+                                              question=question), data, MODEL).strip()
     conn.execute("INSERT INTO chat (chat_id, asked_at, question, answer) VALUES (?,?,?,?)", (chat_id, now.isoformat(), question, text))
     conn.commit()
     return text
