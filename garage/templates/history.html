@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% from "_m.html" import entry_row with context %}
+{% block body %}<h1>Ιστορικό</h1><nav class="chips"><a href="?"{% if not group %} class="on"{% endif %}>Όλα</a>{% for g, n in catalog.GROUPS.items() %}<a href="?grp={{ g }}"{% if group == g %} class="on"{% endif %}>{{ n }}</a>{% endfor %}</nav>
+{% for m in months %}<section><h2 class="month">{{ m.name }}<span>{{ m.total|eur }}</span></h2><ul class="list">{% for e in m.rows %}{{ entry_row(e, per) }}{% endfor %}</ul></section>{% else %}<p class="quiet">Δεν υπάρχει τίποτα εδώ ακόμα.</p>{% endfor %}{% endblock %}

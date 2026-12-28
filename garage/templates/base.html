@@ -1,0 +1,21 @@
+{% from "_m.html" import icon, plate %}<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{{ vehicle.name if vehicle else 'Γκαράζ' }}{% endblock %}</title>
+<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#2f3338">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Γκαράζ"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" href="{{ url_for('static', filename='icon-192.png') }}"><link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
+<link rel="preload" href="{{ url_for('static', filename='commissioner-greek.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script src="{{ url_for('static', filename='app.js') }}" defer></script></head>
+<body>{% set ep = request.endpoint or '' %}<header class="road">{% if vehicles %}<nav class="garage" aria-label="Οχήματα">
+{% for x in vehicles %}<a href="{{ url_for('main.home', vid=x.id) }}"{% if vehicle and vehicle.id == x.id %} class="on" aria-current="true"{% endif %}>{{ plate(x) }}<span>{{ x.name }}</span></a>{% endfor %}
+<a class="more" href="{{ url_for('vehicles.new') }}"><span class="slot">{{ icon('plus') }}</span><span>Νέο όχημα</span></a></nav>{% endif %}{% block top %}{% endblock %}</header>
+<main>{% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}{% block body %}{% endblock %}</main>
+{% if vehicle and vehicles %}<nav class="tabs" aria-label="Μενού">
+<a href="{{ url_for('main.home', vid=vehicle.id) }}"{% if ep == 'main.home' %} class="on" aria-current="page"{% endif %}>{{ icon('home') }}Αρχική</a>
+<a href="{{ url_for('main.history', vid=vehicle.id) }}"{% if ep in ('main.history', 'forms.edit') %} class="on" aria-current="page"{% endif %}>{{ icon('list') }}Ιστορικό</a>
+<a class="snap" href="{{ url_for('photos.capture', vid=vehicle.id) }}"><span>{{ icon('camera') }}</span>Φωτό</a>
+<a href="{{ url_for('forms.reminders', vid=vehicle.id) }}"{% if ep in ('forms.reminders', 'forms.task') %} class="on" aria-current="page"{% endif %}>{{ icon('bell') }}Θύμισέ μου</a>
+<a href="{{ url_for('main.statistics', vid=vehicle.id) }}"{% if ep == 'main.statistics' %} class="on" aria-current="page"{% endif %}>{{ icon('chart') }}Έξοδα</a></nav>{% endif %}
+</body></html>

@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% from "_m.html" import csrf, field, icon with context %}{% block title %}Ποιος είσαι;{% endblock %}
+{% block body %}<h1>Ποιος γράφει από αυτό το κινητό;</h1>
+<p>Το όνομα φαίνεται δίπλα σε κάθε καταχώριση. Το ρωτάμε μία φορά.</p>
+{% if names %}<form method="post" class="chips">{{ csrf() }}{% for n in names %}<button class="btn" name="name" value="{{ n }}">{{ n }}</button>{% endfor %}</form>{% endif %}
+<form method="post" class="card">{{ csrf() }}{{ field('name', 'Όνομα', extra='maxlength=30 required') }}<button class="btn main">Συνέχεια</button></form>{% endblock %}

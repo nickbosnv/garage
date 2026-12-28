@@ -1,0 +1,8 @@
+[Unit]
+Description=Γκαράζ: αντίγραφο βάσης στον Seagate
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/apps/garage
+Environment=GARAGE_DATA=%h/apps/garage-data
+ExecStart=%h/apps/garage/.venv/bin/python -m garage.backup

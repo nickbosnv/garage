@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% from "_m.html" import csrf, interval_fields with context %}
+{% block body %}<h1>{{ row.label }}</h1>{% if not row.confirmed %}<p class="quiet">Αυτή είναι πρόταση της εφαρμογής. Έλεγξέ την και πάτα Αποθήκευση για να επιβεβαιωθεί.</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% set grp = catalog.ITEMS[row.code][1] if row.code else 'service' %}
+<p><a class="btn main" href="{{ url_for('forms.new', vid=vehicle.id, group=grp, item=row.code or '', extra='' if row.code else row.label) }}">Έγινε, κατάγραψέ το</a></p>
+<form method="post" class="card">{{ csrf() }}{{ interval_fields(row, 't0_') }}<button class="btn main wide">Αποθήκευση</button></form>
+<form method="post" class="danger">{{ csrf() }}<button class="btn" name="delete" value="1">Διαγραφή υπενθύμισης</button></form>{% endblock %}

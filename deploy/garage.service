@@ -1,0 +1,16 @@
+[Unit]
+Description=Γκαράζ: ημερολόγιο οχημάτων (μόνο Tailscale, χωρίς login)
+
+[Service]
+WorkingDirectory=%h/apps/garage
+Environment=GARAGE_DATA=%h/apps/garage-data
+# GARAGE_BIND=<διεύθυνση>:<θύρα>
+EnvironmentFile=%h/apps/garage-data/service.env
+UMask=0077
+ExecStart=%h/apps/garage/.venv/bin/gunicorn --workers 1 --threads 3 --timeout 200 --bind ${GARAGE_BIND} "garage.web:create_app()"
+# Το Tailscale IP μπορεί να μην υπάρχει ακόμα στην εκκίνηση: ξαναδοκιμάζει.
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

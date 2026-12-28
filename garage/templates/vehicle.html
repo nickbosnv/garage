@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% from "_m.html" import csrf, field, picker with context %}{% block title %}{{ 'Στοιχεία οχήματος' if editing else 'Νέο όχημα' }}{% endblock %}
+{% block body %}<h1>{{ 'Στοιχεία οχήματος' if editing else 'Νέο όχημα' }}</h1>{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if not editing and not scanned %}<form method="post" class="card" enctype="multipart/form-data" action="{{ url_for('vehicles.scan_licence') }}" data-busy="Διαβάζω την άδεια, θέλει λίγο χρόνο…">{{ csrf() }}
+<h2>Από φωτογραφία της άδειας</h2><p>Έως 3 φωτογραφίες, μαζί με τη σελίδα που έχει κωδικούς όπως D.1 και P.1.</p>
+{{ picker("Βγάλε ή διάλεξε φωτογραφία") }}
+<button class="btn main">Διάβασε την άδεια</button><p class="quiet">Στέλνονται στο Claude μόνο για ανάγνωση και δεν κρατιούνται εδώ. Κάλυψε όνομα και διεύθυνση αν δεν θες να σταλούν.</p></form><h2 class="apart">Ή με το χέρι</h2>{% endif %}
+{% if scanned %}<p class="flash">Η άδεια διαβάστηκε. Έλεγξε τα στοιχεία πριν αποθηκεύσεις.</p>{% endif %}
+<form method="post" class="card" action="{{ url_for('vehicles.edit', vid=vehicle.id) if editing else url_for('vehicles.new') }}">{{ csrf() }}
+<div class="seg">{% for k, n in catalog.KINDS.items() %}<label><input type="radio" name="kind" value="{{ k }}"{% if (v.kind or 'car') == k %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div>
+{{ field('name', 'Πώς το λες', v.name, hint='Αν μείνει κενό, μπαίνει μάρκα και μοντέλο') }}
+<div class="two">{{ field('plate', 'Πινακίδα', v.plate, check='plate' in check) }}{{ field('start_km', 'Χιλιόμετρα τώρα' if not editing else 'Αρχικά χιλιόμετρα', v.start_km, mode='numeric') }}
+{{ field('make', 'Μάρκα', v.make, check='make' in check) }}{{ field('model', 'Μοντέλο', v.model, check='model' in check) }}
+{% for n, label in [('fuel1', 'Καύσιμο'), ('fuel2', 'Δεύτερο καύσιμο')] %}<label class="field{% if n in check %} check{% endif %}"><span>{{ label }}{% if n in check %} <em>έλεγξέ το</em>{% endif %}</span><select name="{{ n }}"><option value="">{{ 'Διάλεξε' if n == 'fuel1' else 'Κανένα' }}</option>{% for f, d in catalog.FUELS.items() %}<option value="{{ f }}"{% if v[n] == f %} selected{% endif %}>{{ d[0] }}</option>{% endfor %}</select></label>{% endfor %}
+{{ field('first_reg', 'Πρώτη άδεια', v.first_reg, type='date', check='first_reg' in check) }}{{ field('cc', 'Κυβικά', v.cc, mode='numeric', check='cc' in check) }}
+{{ field('kw', 'Ισχύς (kW)', v.kw, mode='numeric', check='kw' in check) }}{{ field('co2', 'CO2 (g/km)', v.co2, mode='numeric', check='co2' in check) }}</div>
+{{ field('vin', 'Αριθμός πλαισίου', v.vin, check='vin' in check) }}
+{% if editing %}<label class="tick"><input type="checkbox" name="archived"{% if v.archived %} checked{% endif %}> Δεν το έχω πια (κρύβεται, το ιστορικό μένει)</label>{% endif %}
+<button class="btn main wide">Αποθήκευση</button></form>
+{% if hidden %}<h2>Παλιά οχήματα</h2><ul>{% for h in hidden %}<li><a href="{{ url_for('vehicles.edit', vid=h.id) }}">{{ h.name }}</a></li>{% endfor %}</ul>{% endif %}{% endblock %}

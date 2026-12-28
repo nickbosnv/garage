@@ -1,0 +1,22 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro field(name, label, value="", hint="", mode="", type="text", check=False, extra="") %}
+<label class="field{% if check %} check{% endif %}"><span>{{ label }}{% if check %} <em>έλεγξέ το</em>{% endif %}</span>
+<input name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}"{% if mode %} inputmode="{{ mode }}"{% endif %} autocomplete="off" {{ extra }}>{% if hint %}<small>{{ hint }}</small>{% endif %}</label>
+{% endmacro %}
+{% macro icon(name) %}<svg class="i" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"/></svg>{% endmacro %}
+{% macro plate(x) %}<span class="plate"><i>GR</i><b>{{ x.plate or x.name }}</b></span>{% endmacro %}
+{% macro odometer(km) %}<div class="odo" role="img" aria-label="{{ km|km }} χιλιόμετρα">{% set d = '%06d'|format(km) %}{% set ns = namespace(on=false) %}{% for c in d %}{% if c != '0' or loop.last %}{% set ns.on = true %}{% endif %}<span{% if not ns.on %} class="off"{% endif %}><b>{{ c }}</b></span>{% endfor %}<em>χλμ</em></div>{% endmacro %}
+{% macro due(t) %}{% if t.state == 'unset' %}Δεν έχει οριστεί{% else %}{% if t.next_date %}{{ t.next_date|gr_date }}{% endif %}{% if t.next_date and t.next_km is not none %} ή {% endif %}{% if t.next_km is not none %}{{ t.next_km|km }} χλμ{% endif %}{% endif %}{% if not t.confirmed and t.state != 'unset' %} <mark>πρόταση</mark>{% endif %}{% endmacro %}
+{% macro left(t) %}{% set by_km = t.km_left is not none and (t.days is none or t.km_left <= 0 or (t.days > 30 and t.km_left <= catalog.KM_BEFORE[vehicle.kind])) %}{% if t.state != 'unset' %}<span class="left">{% if by_km %}<b>{{ (t.km_left|abs)|km }}</b><small>χλμ{{ ' πάνω' if t.km_left < 0 }}</small>{% elif t.days == 0 %}<b>Σήμερα</b>{% elif t.days|abs > 60 %}<b>{{ (t.days|abs / 30.4)|round|int }}</b><small>μήνες{{ ' πριν' if t.days < 0 }}</small>{% else %}<b>{{ t.days|abs }}</b><small>{{ 'ημέρα' if t.days|abs == 1 else 'ημέρες' }}{{ ' πριν' if t.days < 0 }}</small>{% endif %}</span>{% endif %}{% endmacro %}
+{% macro task_row(t) %}<li><a class="task {{ t.state }}" href="{{ url_for('forms.task', vid=t.vehicle_id, tid=t.id) }}"><span class="what"><b>{{ t.label }}</b><small>{{ due(t) }}</small></span>{{ left(t) }}</a></li>{% endmacro %}
+{% macro interval_fields(row, p) %}<div class="two">
+{{ field(p ~ 'next_date', 'Επόμενη ημερομηνία', row.next_date, type='date') }}
+{{ field(p ~ 'next_km', 'ή στα χλμ', row.next_km, mode='numeric') }}
+{{ field(p ~ 'every_months', 'Κάθε πόσους μήνες', row.every_months, mode='numeric') }}
+{{ field(p ~ 'every_km', 'Κάθε πόσα χλμ', row.every_km, mode='numeric') }}</div>{% endmacro %}
+{% macro entry_row(e, per=None) %}<li><a class="entry" href="{{ url_for('forms.edit', vid=e.vehicle_id, eid=e.id) }}"><span class="kind k-{{ e.grp }}">{{ icon('electric' if e.fuel == 'electric' else e.grp) }}</span>
+<span class="what"><b>{% if e.grp == 'fuel' %}{{ e.product if e.fuel != 'electric' else 'Φόρτιση, ' ~ e.product }}{% elif e.grp == 'odo' %}Ένδειξη χιλιομέτρων{% else %}{{ e['items']|join(', ') }}{% endif %}</b>
+<small>{{ e.date|gr_date }}{% if e.km is not none %}, στα {{ e.km|km }} χλμ{% endif %}</small>
+{% if e.grp == 'fuel' or e.place or e.who %}<small>{% if e.grp == 'fuel' %}{{ e.qty|milli }} {{ catalog.FUELS[e.fuel][1] }}{% if per and e.id in per %}, κατανάλωση {{ per[e.id]|number(1) }}{% endif %}{% if e.place or e.who %}, {% endif %}{% endif %}{{ [e.place, e.who]|select|join(', ') }}</small>{% endif %}</span>
+<span class="money">{% if e.grp != 'odo' %}{{ e.cost|eur }}{% endif %}{% if e.photos %}{{ icon('clip') }}{% endif %}</span></a></li>{% endmacro %}
+{% macro picker(label) %}<label class="picker">{{ icon('camera') }}<b>{{ label }}</b><small data-picked>Μπορείς να βάλεις και περισσότερες μαζί</small><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" multiple required></label>{% endmacro %}

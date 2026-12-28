@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% from "_m.html" import csrf, task_row, interval_fields, field with context %}
+{% block body %}<h1>Θύμισέ μου</h1>
+<ul class="list">{% for t in tasks %}{{ task_row(t) }}{% else %}<li class="quiet">Καμία ακόμα.</li>{% endfor %}</ul>
+<p class="quiet">Όσες γράφουν «πρόταση» τις υπολόγισε η εφαρμογή. Άνοιξέ τες, έλεγξέ τες με τα χαρτιά σου και πάτα Αποθήκευση. Ανεβαίνουν στην αρχική {{ catalog.DAYS_BEFORE[0] }} ημέρες ή {{ catalog.KM_BEFORE[vehicle.kind]|km }} χλμ πριν.</p>
+<details><summary class="btn wide">Νέα υπενθύμιση</summary><form method="post" class="card">{{ csrf() }}
+{{ field('label', 'Τι να θυμίζει', extra='list=names maxlength=80 required') }}<datalist id="names">{% for n in names %}<option value="{{ n }}">{% endfor %}</datalist>
+{{ interval_fields({}, '') }}<button class="btn main wide">Προσθήκη</button></form></details>{% endblock %}

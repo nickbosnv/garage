@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% from "_m.html" import csrf, picker with context %}
+{% block body %}<h1>Από φωτογραφία</h1>{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data" data-busy="Διαβάζω, περίμενε λίγο…">{{ csrf() }}{{ picker('Βγάλε ή διάλεξε φωτογραφία') }}
+<button class="btn main wide">Διάβασέ την</button></form>
+<h2 class="apart">Τι μπορείς να βάλεις</h2><ul class="plain"><li><b>Καύσιμα:</b> το κοντέρ μαζί με την απόδειξη ή την αντλία.</li><li><b>Service:</b> το τιμολόγιο του συνεργείου.</li><li><b>Χαρτιά:</b> ΚΤΕΟ, κάρτα καυσαερίων, ασφάλεια, τέλη.</li><li><b>Χιλιόμετρα:</b> μόνο το κοντέρ.</li></ul>
+<p class="quiet">Έως 4 φωτογραφίες για την ίδια καταχώριση. Τις διαβάζει το Claude, εσύ ελέγχεις και μετά αποθηκεύεται.</p>{% endblock %}

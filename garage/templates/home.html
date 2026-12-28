@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_m.html" import icon, odometer, task_row, entry_row with context %}
+{% block top %}<section class="dial">{{ odometer(km) }}<p>{{ [vehicle.make, vehicle.model]|select|join(' ') or vehicle.name }}{% if vehicle.first_reg %}, {{ vehicle.first_reg[:4] }}{% endif %} <a href="{{ url_for('vehicles.edit', vid=vehicle.id) }}">Στοιχεία</a></p></section>{% endblock %}
+{% block body %}
+<nav class="add" aria-label="Νέα καταχώριση">
+{% for f in [vehicle.fuel1, vehicle.fuel2] if f %}<a href="{{ url_for('forms.new', vid=vehicle.id, group='fuel', fuel=f) }}"><span>{{ icon('electric' if f == 'electric' else 'fuel') }}</span>{{ 'Φόρτιση' if f == 'electric' else {'lpg': 'Υγραέριο', 'cng': 'Αέριο'}.get(f, catalog.FUELS[f][0]) if vehicle.fuel2 else 'Καύσιμα' }}</a>{% endfor %}
+{% for g, n in [('service', 'Service'), ('legal', 'Χαρτιά'), ('other', 'Άλλο'), ('odo', 'Χλμ')] %}<a href="{{ url_for('forms.new', vid=vehicle.id, group=g) }}"><span>{{ icon(g) }}</span>{{ n }}</a>{% endfor %}</nav>
+{% if backup_age is not none and backup_age > 2 %}<p class="warn">Το τελευταίο αντίγραφο ασφαλείας έγινε πριν {{ backup_age }} ημέρες. Έλεγξε τον δίσκο Seagate.</p>{% endif %}
+<section><h2>Τι έρχεται</h2>
+{% if urgent %}<ul class="list">{% for t in urgent %}{{ task_row(t) }}{% endfor %}</ul>{% else %}<p class="quiet">Τίποτα τον επόμενο μήνα.</p>{% endif %}
+{% if unset %}<p class="quiet"><a href="{{ url_for('forms.reminders', vid=vehicle.id) }}">Όρισε {{ 'μία υπενθύμιση που λείπει' if unset == 1 else unset ~ ' υπενθυμίσεις που λείπουν' }}</a></p>{% endif %}</section>
+<section class="gauges">
+{% for f in fuels.values() %}<div><small>{{ f.name }}</small><b>{{ f.avg|number(1) if f.avg is not none else '–' }}</b><small>{{ f.unit }} στα 100 χλμ{% if f.last is not none %}<br>τελευταία {{ f.last|number(1) }}{% endif %}</small></div>{% endfor %}
+<div><small>Έξοδα {{ year }}</small><b>{{ (costs.total / 100)|number }} €</b><small>{% if costs.per_km is not none %}{{ (costs.per_km / 100)|number(2) }} € το χλμ{% endif %}</small></div></section>
+{% for f in fuels.values() if rising(f) %}<p class="warn">{{ f.name }}: η τελευταία κατανάλωση ({{ f.last|number(1) }}) είναι πάνω από 20% ψηλότερη από τις προηγούμενες.</p>{% endfor %}
+<section><h2>Πρόσφατα</h2>{% if recent %}<ul class="list">{% for e in recent %}{{ entry_row(e) }}{% endfor %}</ul>{% else %}<p class="quiet">Στο επόμενο γέμισμα, βγάλε φωτογραφία το κοντέρ και την απόδειξη.</p>{% endif %}</section>
+{% endblock %}
