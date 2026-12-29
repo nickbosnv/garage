@@ -99,6 +99,19 @@ fieldset{border:0;padding:0;margin:0 0 15px}legend{font-weight:600;font-size:15p
 .tabs .snap{position:relative;color:var(--ink);padding:0 0 4px;justify-content:flex-end}.tabs .snap span{position:absolute;top:-14px;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:var(--sign);color:var(--sign-ink)}.snap .i{width:27px;height:27px}
 .switch{display:grid;grid-template-columns:1fr 1fr;margin:0 0 20px;padding:4px;border-radius:12px;background:var(--card)}.switch a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;color:var(--soft);font-weight:650;text-decoration:none}.switch a.on{background:var(--tile);color:var(--sign-ink)}
 
+/* Ροή: η παλιά σελίδα φεύγει και η νέα έρχεται σαν μία λωρίδα, το καντράν μένει ακίνητο (flow.js) */
+html,body{overflow-x:clip}html[data-swipe]{touch-action:pan-y}
+.tabs{view-transition-name:tabs}
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
+::view-transition-group(tabs){z-index:2;animation:none}::view-transition-old(tabs){display:none}::view-transition-new(tabs){animation:none}
+html[data-go]::view-transition-old(root),html[data-go]::view-transition-new(root){mix-blend-mode:normal;animation:.46s cubic-bezier(.65,0,.12,1) both}
+html[data-flick]::view-transition-old(root),html[data-flick]::view-transition-new(root){animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+html[data-go=next]::view-transition-old(root){animation-name:off-left}html[data-go=next]::view-transition-new(root){animation-name:from-right}
+html[data-go=back]::view-transition-old(root){animation-name:off-right}html[data-go=back]::view-transition-new(root){animation-name:from-left}
+@keyframes off-left{to{transform:translateX(-100%)}}@keyframes from-right{from{transform:translateX(100%)}}
+@keyframes off-right{to{transform:translateX(100%)}}@keyframes from-left{from{transform:translateX(-100%)}}
+
 /* Στενά κινητά */
 @media(max-width:379px){.tabs a{font-size:11px}}
 @media(max-width:359px){.odo span{width:36px;height:54px}.odo b{font-size:35px;line-height:54px}}

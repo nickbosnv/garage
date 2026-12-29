@@ -1,5 +1,5 @@
-{% from "_m.html" import icon, plate %}<!doctype html>
-<html lang="el"><head><meta charset="utf-8">
+{% from "_m.html" import icon, plate %}{% set ep = request.endpoint or '' %}{% set tab = {'main.home': 'home', 'vehicles.edit': 'home', 'photos.gallery': 'home', 'main.history': 'history', 'main.statistics': 'history', 'forms.edit': 'history', 'trip.plan': 'trip', 'forms.reminders': 'tasks', 'forms.task': 'tasks'}.get(ep, 'photo') %}<!doctype html>
+<html lang="el"{% if vehicle and vehicles %} data-tab="{{ ['home', 'history', 'photo', 'trip', 'tasks'].index(tab) }}"{% if ep in ('main.home', 'main.history', 'main.statistics', 'trip.plan', 'forms.reminders') %} data-swipe{% endif %}{% endif %}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}{{ vehicle.name if vehicle else 'Γκαράζ' }}{% endblock %}</title>
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#2f3338">
@@ -7,12 +7,12 @@
 <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
 <link rel="icon" href="{{ url_for('static', filename='logo.svg') }}" type="image/svg+xml"><link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
 <link rel="preload" href="{{ url_for('static', filename='commissioner-greek.woff2') }}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script src="{{ url_for('static', filename='app.js') }}" defer></script>{% block head %}{% endblock %}</head>
-{% set ep = request.endpoint or '' %}<body{% if ep == 'main.home' %} class="at-home"{% endif %}><header class="road">{% if vehicles %}<nav class="garage" aria-label="Οχήματα">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script src="{{ url_for('static', filename='flow.js') }}"></script><script src="{{ url_for('static', filename='app.js') }}" defer></script>{% block head %}{% endblock %}</head>
+<body{% if ep == 'main.home' %} class="at-home"{% endif %}><header class="road">{% if vehicles %}<nav class="garage" aria-label="Οχήματα">
 {% for x in vehicles %}<a href="{{ url_for('main.home', vid=x.id) }}"{% if vehicle and vehicle.id == x.id %} class="on" aria-current="true"{% endif %}>{{ icon(x.kind) }}<span>{{ x.name }}</span>{% if x.plate %}{{ plate(x) }}{% endif %}</a>{% endfor %}
 <a class="more" href="{{ url_for('vehicles.new') }}" aria-label="Νέο όχημα">{{ icon('plus') }}</a></nav>{% endif %}{% block top %}{% endblock %}</header>
 <main>{% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}{% block body %}{% endblock %}</main>
-{% if vehicle and vehicles %}{% set tab = {'main.home': 'home', 'vehicles.edit': 'home', 'photos.gallery': 'home', 'main.history': 'history', 'main.statistics': 'history', 'forms.edit': 'history', 'trip.plan': 'trip', 'forms.reminders': 'tasks', 'forms.task': 'tasks'}.get(ep, 'photo') %}
+{% if vehicle and vehicles %}
 {% macro tab_link(key, endpoint, name, pic) %}<a href="{{ url_for(endpoint, vid=vehicle.id) }}"{% if tab == key %} class="on" aria-current="page"{% endif %}>{{ icon(pic) }}{{ name }}</a>{% endmacro %}
 <nav class="tabs" aria-label="Μενού"><svg class="dash" viewBox="0 0 128 60" aria-hidden="true"><path class="d-body" d="M0 42Q10.500 42 15.100 33A54 54 0 0 1 112.900 33Q117.500 42 128 42V44H0z"/><path class="d-edge" d="M0 42Q10.500 42 15.100 33A54 54 0 0 1 112.900 33Q117.500 42 128 42"/><path class="d-tick" d="M19.2 51.3L15.3 50.9M25.0 33.5L21.6 31.5M30.6 25.9L27.6 23.2M45.7 14.9L44.1 11.2M54.6 12.0L53.8 8.1M64.0 11.0L64.0 7.0M73.4 12.0L74.2 8.1M82.3 14.9L83.9 11.2M97.4 25.9L100.4 23.2M103.0 33.5L106.4 31.5M108.8 51.3L112.7 50.9"/><path class="d-stop" d="M24.1 43.0L17.4 40.9M39.3 22.0L35.2 16.4M88.7 22.0L92.8 16.4M103.9 43.0L110.6 40.9"/><path class="needle to-{{ tab }}" d="M60 30 63 5.500a1 1 0 0 1 2 0L68 30z"/></svg>
 {{ tab_link('home', 'main.home', 'Αρχική', 'home') }}{{ tab_link('history', 'main.history', 'Ιστορικό', 'list') }}

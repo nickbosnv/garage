@@ -7,7 +7,7 @@ Environment=GARAGE_DATA=%h/apps/garage-data
 # GARAGE_BIND=<διεύθυνση>:<θύρα>
 EnvironmentFile=%h/apps/garage-data/service.env
 UMask=0077
-ExecStart=%h/apps/garage/.venv/bin/gunicorn --workers 1 --threads 3 --timeout 200 --bind ${GARAGE_BIND} "garage.web:create_app()"
+ExecStart=%h/apps/garage/.venv/bin/gunicorn --workers 1 --threads 3 --keep-alive 75 --timeout 200 --bind ${GARAGE_BIND} "garage.web:create_app()"
 # Το Tailscale IP μπορεί να μην υπάρχει ακόμα στην εκκίνηση: ξαναδοκιμάζει.
 Restart=always
 RestartSec=10

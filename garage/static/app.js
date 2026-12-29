@@ -31,12 +31,3 @@ document.querySelectorAll("input[type=file]").forEach((el) => el.addEventListene
   el.closest("label").classList.toggle("has", n > 0);
   el.closest("label").querySelector("[data-picked]").textContent = !n ? "Δεν διάλεξες αρχείο" : n === 1 ? "1 αρχείο έτοιμο" : `${n} αρχεία έτοιμα`;
 }));
-// Η βελόνα ξεκινά από την καρτέλα που ήσουν και γυρίζει στην τωρινή.
-const needle = document.querySelector(".needle");
-if (needle) {
-  const now = getComputedStyle(needle).transform, before = sessionStorage.getItem("needle");
-  sessionStorage.setItem("needle", now);
-  const angle = (m) => { const [a, b] = (m.match(/-?[\d.e-]+/g) || [1, 0]).map(Number); return `rotate(${Math.atan2(b, a) * 180 / Math.PI}deg)`; };
-  if (before && before !== now && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-    needle.animate([{ transform: angle(before) }, { transform: angle(now) }], { duration: 450, easing: "cubic-bezier(.3,1.5,.5,1)" });
-}
