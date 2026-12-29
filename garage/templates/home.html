@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% from "_m.html" import icon, odometer, task_row, entry_row with context %}
-{% block top %}<section class="dial">{{ odometer(km) }}<p>{{ [vehicle.make, vehicle.model]|select|join(' ') or vehicle.name }}{% if vehicle.first_reg %}, {{ vehicle.first_reg[:4] }}{% endif %} <a href="{{ url_for('vehicles.edit', vid=vehicle.id) }}">Στοιχεία</a></p></section>{% endblock %}
+{% block top %}<section class="dial">{% if cover %}<a class="cover" href="{{ url_for('photos.gallery', vid=vehicle.id) }}"><img src="{{ url_for('photos.view', name=cover) }}" alt="{{ vehicle.name }}"></a>{% endif %}{{ odometer(km) }}<p>{{ [vehicle.make, vehicle.model]|select|join(' ') or vehicle.name }}{% if vehicle.first_reg %}, {{ vehicle.first_reg[:4] }}{% endif %} <a href="{{ url_for('vehicles.edit', vid=vehicle.id) }}">Στοιχεία</a>{% if not cover %} <a href="{{ url_for('photos.gallery', vid=vehicle.id) }}">Φωτογραφίες</a>{% endif %}</p></section>{% endblock %}
 {% block body %}
 <nav class="add" aria-label="Νέα καταχώριση">
 {% for f in [vehicle.fuel1, vehicle.fuel2] if f %}<a href="{{ url_for('forms.new', vid=vehicle.id, group='fuel', fuel=f) }}"><span>{{ icon('electric' if f == 'electric' else 'fuel') }}</span>{{ 'Φόρτιση' if f == 'electric' else {'lpg': 'Υγραέριο', 'cng': 'Αέριο'}.get(f, catalog.FUELS[f][0]) if vehicle.fuel2 else 'Καύσιμα' }}</a>{% endfor %}

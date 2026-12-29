@@ -13,14 +13,14 @@ from datetime import date
 from pathlib import Path
 
 import pypdfium2
-from flask import Blueprint, current_app, jsonify, make_response, render_template, request, session
+from flask import Blueprint, abort, current_app, jsonify, make_response, render_template, request, session
 
 from . import catalog, scan, stats
 from .fmt import BadInput, plain, scaled, whole
 from .web import HEADERS, conn, vehicle_or_404
 
 bp = Blueprint("trip", __name__)
-ROUTER, PLACES, BULLETIN = "https://valhalla1.openstreetmap.de/route", "https://photon.komoot.io/api/", "https://www.fuelprices.gr/"
+ROUTER, PLACES, BULLETIN = "https://valhalla1.openstreetmap.de/route", "https://photon.komoot.io/", "https://www.fuelprices.gr/"
 TOWNS = json.loads((Path(__file__).parent / "places.json").read_text(encoding="utf-8"))["places"]
 STATIONS = json.loads((Path(__file__).parent / "tolls.json").read_text(encoding="utf-8"))["stations"]
 CELL, MAIN_M, SIDE_M = 0.02, 40, 5  # ο πλευρικός μετρά μόνο αν η διαδρομή περνά πάνω από τη ράμπα του
@@ -54,12 +54,19 @@ def towns(query: str, limit: int) -> list[dict]:
     return [{"name": n, "area": area, "ll": f"{lat:.5f},{lon:.5f}"} for n, area, lat, lon in hits[:limit]]
 
 
+def describe(p: dict) -> tuple[str, list[str]]:
+    """(όνομα ή διεύθυνση, περιοχές) από ένα αποτέλεσμα του Photon."""
+    name = p.get("name") or " ".join(filter(None, (p.get("street"), p.get("housenumber"))))
+    return name, [re.sub(r"^(Δημοτική|Περιφερειακή|Μητροπολιτική) Ενότητα ", "", x) for x in
+                  (p.get("city"), p.get("county") or p.get("state"), p.get("country")) if x and x != name and x != "Ελλάς"]
+
+
 def places(query: str, limit: int = 6, exact: bool = False) -> list[dict]:
     """Προτάσεις. exact: ο χρήστης δεν διάλεξε από τη λίστα, άρα πόλη μόνο αν γράφτηκε ολόκληρη."""
     out = [t for t in towns(query, 3) if not exact or bare(t["name"]) == bare(query)]
     if exact and out:
         return out
-    url = PLACES + "?" + urllib.parse.urlencode({"q": query, "limit": limit, "lat": 38.6, "lon": 23.0, "zoom": 6, "location_bias_scale": 0.4})
+    url = PLACES + "api/?" + urllib.parse.urlencode({"q": query, "limit": limit, "lat": 38.6, "lon": 23.0, "zoom": 6, "location_bias_scale": 0.4})
     try:
         found = json.loads(fetch(url, timeout=8))["features"]
     except (OSError, ValueError, KeyError):
@@ -68,10 +75,7 @@ def places(query: str, limit: int = 6, exact: bool = False) -> list[dict]:
         raise TripError("Η αναζήτηση τοποθεσιών δεν απαντά. Δοκίμασε σε λίγο.") from None
     found.sort(key=lambda f: f["properties"].get("osm_key") != "place")
     for f in found:
-        p, (lon, lat) = f["properties"], f["geometry"]["coordinates"]
-        name = p.get("name") or " ".join(filter(None, (p.get("street"), p.get("housenumber"))))
-        area = [re.sub(r"^(Δημοτική|Περιφερειακή|Μητροπολιτική) Ενότητα ", "", x) for x in
-                (p.get("city"), p.get("county") or p.get("state"), p.get("country")) if x and x != name and x != "Ελλάς"]
+        (lon, lat), (name, area) = f["geometry"]["coordinates"], describe(f["properties"])
         near = any(o["name"] == name and math.dist((lat, lon), map(float, o["ll"].split(","))) < 0.1 for o in out)
         if name and not near:
             out.append({"name": name[:80], "area": ", ".join(dict.fromkeys(area))[:120], "ll": f"{lat:.5f},{lon:.5f}"})
@@ -283,6 +287,21 @@ def suggest():
         return jsonify([])
 
 
+@bp.get("/trip/here")
+def here():
+    """Όνομα για το σημείο που πατήθηκε στον χάρτη. Χωρίς απάντηση, το σημείο δουλεύει και ανώνυμο."""
+    lat, lon = request.args.get("lat", type=float), request.args.get("lon", type=float)
+    if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):  # κόβει και το nan
+        abort(400)
+    try:
+        found = json.loads(fetch(f"{PLACES}reverse?lat={lat:.5f}&lon={lon:.5f}&limit=1", timeout=8))["features"]
+        name, area = describe(found[0]["properties"])
+        name = ", ".join(filter(None, (name, *area[:1])))
+    except (OSError, ValueError, KeyError, IndexError):
+        name = ""
+    return jsonify(name=name[:80] or "Σημείο στον χάρτη")
+
+
 @bp.get("/v/<int:vid>/trip")
 def plan(vid: int):
     vehicle = vehicle_or_404(vid)
@@ -313,8 +332,7 @@ def plan(vid: int):
             found = price_up(routes([s for s in spots.values() if s], vehicle["kind"], date.today()), use, price, people, "both" in form)
         except (BadInput, TripError) as exc:
             error = str(exc)
-    shown = {"lines": [r["line"] for r in found], "tolls": [[[*t["at"], t["name"]] for t in r["tolls"]] for r in found],
-             "ends": [form[f"{k}_ll"].split(",") for k in ("from", "stop", "to") if form.get(k)] if found else []}
+    shown = {"lines": [r["line"] for r in found], "tolls": [[[*t["at"], t["name"]] for t in r["tolls"]] for r in found]}
     page = make_response(render_template("trip.html", f=form, fuels=own, fuel=fuel, facts=facts, src=src, routes=found, error=error,
                                          price=price, people=people, shown=json.dumps(shown), year=date.today().year), 400 if error else 200)
     page.headers["Content-Security-Policy"] = CSP

@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% from "_m.html" import csrf, field, icon with context %}
+{% extends "base.html" %}{% from "_m.html" import csrf, field, icon, picker with context %}
 {% block body %}{% set check = check|default([]) %}{% set names = {'fuel': 'Φόρτιση' if fuel == 'electric' else 'Ανεφοδιασμός', 'service': 'Service', 'legal': 'Χαρτιά', 'other': 'Άλλο έξοδο', 'odo': 'Χιλιόμετρα'} %}<h1>{{ names[group] }}</h1>
 {% if scanned %}<p class="flash">Έλεγξε τα στοιχεία και πάτα Αποθήκευση.{% if check %} Ό,τι έχει κίτρινο πλαίσιο δεν διαβάστηκε καθαρά.{% endif %}</p>{% elif not entry and group != 'other' %}<p class="quiet"><a href="{{ url_for('photos.capture', vid=vehicle.id) }}">Συμπλήρωσέ το από φωτογραφία ή PDF</a></p>{% endif %}
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<form method="post" class="card"{% if action %} action="{{ action }}"{% endif %} {% if group == 'fuel' %}data-fuel{% endif %}>{{ csrf() }}{% if group == 'fuel' %}<input type="hidden" name="fuel" value="{{ fuel }}">{% endif %}
+<form method="post" enctype="multipart/form-data" class="card"{% if action %} action="{{ action }}"{% endif %} {% if group == 'fuel' %}data-fuel{% endif %}>{{ csrf() }}{% if group == 'fuel' %}<input type="hidden" name="fuel" value="{{ fuel }}">{% endif %}
 {% if v.expires %}<input type="hidden" name="expires" value="{{ v.expires }}">{% endif %}
 {% if warning %}<div class="warn" role="alert"><p>{{ warning }}</p><label class="tick"><input type="checkbox" name="sure"> Είναι σωστό, αποθήκευσέ το</label></div>{% endif %}
 <div class="two">{{ field('date', 'Ημερομηνία', v.date or today, type='date', extra='max=' ~ today ~ ' required', check='date' in check) }}
@@ -21,6 +21,7 @@
 <div class="two">{{ field('cost', 'Κόστος €', v.cost, mode='decimal', check='cost' in check) }}{{ field('place', 'Συνεργείο ή πάροχος' if group != 'other' else 'Πού', v.place) }}</div>{% endif %}
 <label class="field"><span>Σημειώσεις</span><textarea name="note" rows="2">{{ v.note or '' }}</textarea></label>
 {% if photos %}<fieldset><legend>Φωτογραφίες</legend><div class="shots">{% for n in photos %}<div><a href="{{ url_for('photos.view', name=n) }}"><img src="{{ url_for('photos.view', name=n) }}" alt="Φωτογραφία {{ loop.index }}" loading="lazy"></a><label class="tick"><input type="checkbox" name="photos" value="{{ n }}" checked> Κράτα την</label></div>{% endfor %}</div></fieldset>{% endif %}
+{{ picker('Πρόσθεσε φωτογραφίες ή PDF', hint='Μένουν μαζί με την καταχώριση', small=True) }}
 <button class="btn main wide">Αποθήκευση</button></form>
 {% if entry %}<form method="post" class="danger" action="{{ url_for('forms.delete', vid=vehicle.id, eid=entry.id) }}">{{ csrf() }}<label class="tick"><input type="checkbox" name="sure"> Ναι, διαγραφή</label><button class="btn">Διαγραφή</button></form>{% endif %}
 {% endblock %}

@@ -407,3 +407,68 @@ def test_toll_table():
     cost = lambda kind, year: next(t["cost"] for t in trip.tolls(line, kind, date(year, 1, 1)) if t["name"] == main["name"])
     assert cost("car", 2026) == main["prices"]["2026"][1] and cost("moto", 2027) == main["prices"]["2027"][0]
     assert cost("car", 2030) == main["prices"][max(main["prices"])][1]
+
+
+def upload(c, url, files, **form):
+    with c.session_transaction() as s:
+        token = s["csrf"]
+    return c.post(url, data=form | {"csrf_token": token, "photo": files}, content_type="multipart/form-data")
+
+
+def picture(color="red", kind="JPEG"):
+    import io
+    from PIL import Image
+    out = io.BytesIO()
+    Image.new("RGB", (300, 200), color).save(out, kind)
+    return io.BytesIO(out.getvalue()), "x." + kind.lower()
+
+
+def test_add_documents_to_saved_entry(client, monkeypatch):
+    monkeypatch.setattr(scan, "call_claude", lambda *a: pytest.fail("δεν χρειάζεται AI"))
+    conn, v = make(client)
+    fill(client, v["id"], 2, 10500, "20")
+    eid = conn.execute("SELECT id FROM entries").fetchone()[0]
+    url, names = f"/v/{v['id']}/entry/{eid}", lambda: [r[0] for r in conn.execute("SELECT name FROM entry_photos ORDER BY rowid")]
+    form = {"date": date.today().isoformat(), "km": "10500", "qty": "20", "price": "1,8", "full": "on"}
+    assert upload(client, url, [picture()], **form).status_code == 302 and len(names()) == 1
+    first = names()[0]
+    assert upload(client, url, [picture("blue"), picture("white", "PDF")], photos=first, **form).status_code == 302
+    assert len(names()) == 3 and names()[0] == first
+    r = upload(client, url, [picture()], photos=names(), **(form | {"qty": "", "price": ""}))  # λάθος στη φόρμα: το αρχείο δεν χάνεται
+    assert r.status_code == 400 and r.text.count('name="photos"') == 4 and len(names()) == 3
+    assert upload(client, url, [(__import__("io").BytesIO(b"zzz"), "a.jpg")], photos=names(), **form).status_code == 400
+    upload(client, url, [picture() for _ in range(14)], photos=names(), **form)
+    assert len(names()) == photos.KEEP
+    r = upload(client, f"/v/{v['id']}/new/service", [picture()], item="oil", cost="50", date=date.today().isoformat())
+    assert r.status_code == 302 and len(names()) == photos.KEEP + 1
+
+
+def test_vehicle_gallery(client):
+    import os
+    conn, v = make(client)
+    url, names = f"/v/{v['id']}/gallery", lambda: [r[0] for r in conn.execute("SELECT name FROM vehicle_photos ORDER BY rowid")]
+    assert upload(client, url, [picture(), picture("blue")]).status_code == 302
+    a, b = names()
+    assert a in client.get(f"/v/{v['id']}").text and "immutable" in client.get(f"/photos/{a}").headers["Cache-Control"]
+    for n in (a, b):
+        os.utime(client.data / "photos" / n, (0, 0))
+    fill(client, v["id"], 1, 10500, "20", photos=a)  # φωτογραφία οχήματος δεν γίνεται φωτογραφία καταχώρισης
+    assert conn.execute("SELECT COUNT(*) FROM entry_photos").fetchone()[0] == 0
+    assert upload(client, url, [picture("green")]).status_code == 302  # η εκκαθάριση παλιών δεν τις αγγίζει
+    c = names()[2]
+    assert all((client.data / "photos" / n).exists() for n in (a, b, c))
+    post(client, url, photos=[b, c], cover=c)
+    assert names() == [b, c] and not (client.data / "photos" / a).exists() and c in client.get(f"/v/{v['id']}").text
+    assert upload(client, url, [(__import__("io").BytesIO(b"%PDF"), "a.pdf")]).status_code == 400
+
+
+def test_name_for_map_point(client, monkeypatch):
+    make(client)
+    seen = []
+    answer = {"features": [{"properties": {"street": "Οδός", "housenumber": "5", "city": "Πόλη"}, "geometry": {"coordinates": [1, 2]}}]}
+    monkeypatch.setattr(trip, "fetch", lambda url, **k: seen.append(url) or json.dumps(answer).encode())
+    assert client.get("/trip/here?lat=38.123456&lon=23.5").json["name"] == "Οδός 5, Πόλη" and "lat=38.12346&lon=23.50000" in seen[0]
+    for bad in ("lat=nan&lon=1", "lat=99&lon=1", "lat=x&lon=1", ""):
+        assert client.get("/trip/here?" + bad).status_code == 400
+    monkeypatch.setattr(trip, "fetch", lambda *a, **k: (_ for _ in ()).throw(OSError()))
+    assert client.get("/trip/here?lat=38&lon=23").json["name"] == "Σημείο στον χάρτη"

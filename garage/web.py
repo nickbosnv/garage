@@ -54,7 +54,9 @@ def _guard():
 def _headers(response):
     for key, value in HEADERS.items():
         response.headers.setdefault(key, value)
-    if request.endpoint != "static":
+    if request.endpoint == "photos.view" and response.status_code in (200, 304):  # τυχαίο όνομα, δεν αλλάζει ποτέ περιεχόμενο
+        response.headers["Cache-Control"] = "private, max-age=2592000, immutable"
+    elif request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -142,10 +144,11 @@ def entries_with_items(vid: int, limit: int = -1) -> list[dict]:
 
 @bp.get("/v/<int:vid>")
 def home(vid: int):
+    from .photos import cover
     vehicle = vehicle_or_404(vid)
     fuels = stats.by_fuel(conn(), vehicle)
     todo = tasks.listing(conn(), vehicle)
-    return render_template("home.html", km=tasks.current_km(conn(), vehicle), fuels=fuels, rising=stats.rising,
+    return render_template("home.html", cover=cover(vid), km=tasks.current_km(conn(), vehicle), fuels=fuels, rising=stats.rising,
                            year=date.today().year, costs=stats.costs(conn(), vehicle, date.today().year),
                            urgent=[t for t in todo if t["state"] in ("late", "soon")],
                            unset=sum(t["state"] == "unset" for t in todo), recent=entries_with_items(vid, 5),

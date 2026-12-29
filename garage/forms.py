@@ -3,7 +3,7 @@ from datetime import date
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
-from . import catalog, db, photos, tasks
+from . import catalog, db, photos, scan, tasks
 from .fmt import BadInput, day, gr_date, km as show_km, plain, scaled, whole
 from .web import conn, vehicle_or_404
 
@@ -122,6 +122,7 @@ def _form(vehicle, group: str, entry=None):
     error = warning = None
     if request.method == "POST":
         try:
+            photos.receive(entry["id"] if entry else 0)
             eid, items = _save(vehicle, group, entry, fuel)
             flash("Αποθηκεύτηκε.")
             if items and not entry and group in ("service", "legal"):
@@ -132,7 +133,7 @@ def _form(vehicle, group: str, entry=None):
                 return redirect(url_for("forms.following", vid=vehicle["id"], eid=eid,
                                         until=request.form.get("expires") or None))
             return redirect(url_for("main.home" if not entry else "main.history", vid=vehicle["id"]))
-        except BadInput as exc:
+        except (BadInput, scan.ScanError) as exc:
             error = str(exc)
         except Unsure as exc:
             warning = str(exc)

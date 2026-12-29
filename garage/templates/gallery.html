@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "_m.html" import csrf, picker with context %}
+{% block body %}<h1>Φωτογραφίες οχήματος</h1>{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if names %}<form method="post" class="card">{{ csrf() }}<div class="shots">{% for n in names %}<div><a href="{{ url_for('photos.view', name=n) }}"><img src="{{ url_for('photos.view', name=n) }}" alt="Φωτογραφία {{ loop.index }}" loading="lazy"></a>
+<label class="tick"><input type="radio" name="cover" value="{{ n }}"{% if n == cover %} checked{% endif %}> Στην αρχική</label>
+<label class="tick"><input type="checkbox" name="photos" value="{{ n }}" checked> Κράτα την</label></div>{% endfor %}</div>
+<p class="quiet">Όσες ξετσεκάρεις σβήνονται.</p><button class="btn main wide">Αποθήκευση</button></form>{% endif %}
+<form method="post" enctype="multipart/form-data" data-busy="Ανεβαίνουν…">{{ csrf() }}{{ picker('Βγάλε ή διάλεξε φωτογραφία', hint='Μπορείς να βάλεις και περισσότερες μαζί', pdf=False) }}
+<button class="btn{% if not names %} main{% endif %} wide">Προσθήκη</button></form>{% endblock %}

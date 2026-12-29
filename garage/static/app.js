@@ -29,5 +29,5 @@ addEventListener("pageshow", () => document.querySelectorAll("form").forEach((el
 document.querySelectorAll("input[type=file]").forEach((el) => el.addEventListener("change", () => {
   const n = el.files.length;
   el.closest("label").classList.toggle("has", n > 0);
-  el.closest("label").querySelector("[data-picked]").textContent = n === 1 ? "1 αρχείο έτοιμο" : `${n} αρχεία έτοιμα`;
+  el.closest("label").querySelector("[data-picked]").textContent = !n ? "Δεν διάλεξες αρχείο" : n === 1 ? "1 αρχείο έτοιμο" : `${n} αρχεία έτοιμα`;
 }));

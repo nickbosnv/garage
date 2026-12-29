@@ -4,6 +4,7 @@
 <h2>Από φωτογραφία της άδειας</h2><p>Έως 3 φωτογραφίες ή σελίδες PDF, μαζί με τη σελίδα που έχει κωδικούς όπως D.1 και P.1.</p>
 {{ picker("Βγάλε ή διάλεξε φωτογραφία") }}
 <button class="btn main">Διάβασε την άδεια</button><p class="quiet">Στέλνονται στο Claude μόνο για ανάγνωση και δεν κρατιούνται εδώ. Κάλυψε όνομα και διεύθυνση αν δεν θες να σταλούν.</p></form><h2 class="apart">Ή με το χέρι</h2>{% endif %}
+{% if editing %}<p><a class="btn wide" href="{{ url_for('photos.gallery', vid=vehicle.id) }}">Φωτογραφίες οχήματος</a></p>{% endif %}
 {% if scanned %}<p class="flash">Η άδεια διαβάστηκε. Έλεγξε τα στοιχεία πριν αποθηκεύσεις.</p>{% endif %}
 <form method="post" class="card" action="{{ url_for('vehicles.edit', vid=vehicle.id) if editing else url_for('vehicles.new') }}">{{ csrf() }}
 <div class="seg">{% for k, n in catalog.KINDS.items() %}<label><input type="radio" name="kind" value="{{ k }}"{% if (v.kind or 'car') == k %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div>
