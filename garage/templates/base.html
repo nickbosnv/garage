@@ -12,11 +12,10 @@
 {% for x in vehicles %}<a href="{{ url_for('main.home', vid=x.id) }}"{% if vehicle and vehicle.id == x.id %} class="on" aria-current="true"{% endif %}>{{ icon(x.kind) }}<span>{{ x.name }}</span>{% if x.plate %}{{ plate(x) }}{% endif %}</a>{% endfor %}
 <a class="more" href="{{ url_for('vehicles.new') }}" aria-label="Νέο όχημα">{{ icon('plus') }}</a></nav>{% endif %}{% block top %}{% endblock %}</header>
 <main>{% for m in get_flashed_messages() %}<p class="flash" role="status">{{ m }}</p>{% endfor %}{% block body %}{% endblock %}</main>
-{% if vehicle and vehicles %}<nav class="tabs" aria-label="Μενού">
-<a href="{{ url_for('main.home', vid=vehicle.id) }}"{% if ep == 'main.home' %} class="on" aria-current="page"{% endif %}>{{ icon('home') }}Αρχική</a>
-<a href="{{ url_for('main.history', vid=vehicle.id) }}"{% if ep in ('main.history', 'forms.edit') %} class="on" aria-current="page"{% endif %}>{{ icon('list') }}Ιστορικό</a>
-<a href="{{ url_for('trip.plan', vid=vehicle.id) }}"{% if ep == 'trip.plan' %} class="on" aria-current="page"{% endif %}>{{ icon('route') }}Ταξίδι</a>
-<a class="snap" href="{{ url_for('photos.capture', vid=vehicle.id) }}"><span>{{ icon('camera') }}</span>Φωτό</a>
-<a href="{{ url_for('forms.reminders', vid=vehicle.id) }}"{% if ep in ('forms.reminders', 'forms.task') %} class="on" aria-current="page"{% endif %}>{{ icon('bell') }}Θύμισέ μου</a>
-<a href="{{ url_for('main.statistics', vid=vehicle.id) }}"{% if ep == 'main.statistics' %} class="on" aria-current="page"{% endif %}>{{ icon('chart') }}Έξοδα</a></nav>{% endif %}
+{% if vehicle and vehicles %}{% set tab = {'main.home': 'home', 'vehicles.edit': 'home', 'photos.gallery': 'home', 'main.history': 'history', 'main.statistics': 'history', 'forms.edit': 'history', 'trip.plan': 'trip', 'forms.reminders': 'tasks', 'forms.task': 'tasks'}.get(ep, 'photo') %}
+{% macro tab_link(key, endpoint, name, pic) %}<a href="{{ url_for(endpoint, vid=vehicle.id) }}"{% if tab == key %} class="on" aria-current="page"{% endif %}>{{ icon(pic) }}{{ name }}</a>{% endmacro %}
+<nav class="tabs" aria-label="Μενού"><svg class="dash" viewBox="0 0 128 60" aria-hidden="true"><path class="d-body" d="M0 42Q10.500 42 15.100 33A54 54 0 0 1 112.900 33Q117.500 42 128 42V44H0z"/><path class="d-edge" d="M0 42Q10.500 42 15.100 33A54 54 0 0 1 112.900 33Q117.500 42 128 42"/><path class="d-tick" d="M19.2 51.3L15.3 50.9M25.0 33.5L21.6 31.5M30.6 25.9L27.6 23.2M45.7 14.9L44.1 11.2M54.6 12.0L53.8 8.1M64.0 11.0L64.0 7.0M73.4 12.0L74.2 8.1M82.3 14.9L83.9 11.2M97.4 25.9L100.4 23.2M103.0 33.5L106.4 31.5M108.8 51.3L112.7 50.9"/><path class="d-stop" d="M24.1 43.0L17.4 40.9M39.3 22.0L35.2 16.4M88.7 22.0L92.8 16.4M103.9 43.0L110.6 40.9"/><path class="needle to-{{ tab }}" d="M60 30 63 5.500a1 1 0 0 1 2 0L68 30z"/></svg>
+{{ tab_link('home', 'main.home', 'Αρχική', 'home') }}{{ tab_link('history', 'main.history', 'Ιστορικό', 'list') }}
+<a class="snap" href="{{ url_for('photos.capture', vid=vehicle.id) }}"{% if ep == 'photos.capture' %} aria-current="page"{% endif %}><span>{{ icon('camera') }}</span>Φωτό</a>
+{{ tab_link('trip', 'trip.plan', 'Ταξίδι', 'route') }}{{ tab_link('tasks', 'forms.reminders', 'Θύμισέ μου', 'bell') }}</nav>{% endif %}
 </body></html>

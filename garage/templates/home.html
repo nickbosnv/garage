@@ -10,7 +10,7 @@
 {% if unset %}<p class="quiet"><a href="{{ url_for('forms.reminders', vid=vehicle.id) }}">Όρισε {{ 'μία υπενθύμιση που λείπει' if unset == 1 else unset ~ ' υπενθυμίσεις που λείπουν' }}</a></p>{% endif %}</section>
 <section class="gauges">
 {% for f in fuels.values() %}<div><small>{{ f.name }}</small><b>{{ f.avg|number(1) if f.avg is not none else '–' }}</b><small>{{ f.unit }} στα 100 χλμ{% if f.last is not none %}<br>τελευταία {{ f.last|number(1) }}{% endif %}</small></div>{% endfor %}
-<div><small>Έξοδα {{ year }}</small><b>{{ (costs.total / 100)|number }} €</b><small>{% if costs.per_km is not none %}{{ (costs.per_km / 100)|number(2) }} € το χλμ{% endif %}</small></div></section>
+<div><small>Έξοδα {{ year }}</small><b>{{ (costs.total / 100)|number }} €</b><small>{% if costs.per_km is not none %}{{ (costs.per_km / 100)|number(2) }} € το χλμ{% endif %}</small><a href="{{ url_for('main.statistics', vid=vehicle.id) }}">Ανάλυση</a></div></section>
 {% for f in fuels.values() if rising(f) %}<p class="warn">{{ f.name }}: η τελευταία κατανάλωση ({{ f.last|number(1) }}) είναι πάνω από 20% ψηλότερη από τις προηγούμενες.</p>{% endfor %}
 <section><h2>Πρόσφατα</h2>{% if recent %}<ul class="list">{% for e in recent %}{{ entry_row(e) }}{% endfor %}</ul>{% else %}<p class="quiet">Στο επόμενο γέμισμα, βγάλε φωτογραφία το κοντέρ και την απόδειξη.</p>{% endif %}</section>
 {% endblock %}

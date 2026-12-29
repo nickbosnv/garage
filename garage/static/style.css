@@ -4,7 +4,7 @@
 @font-face{font-family:Commissioner;src:url(commissioner-greek.woff2) format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+0370-03FF}
 @font-face{font-family:Commissioner;src:url(commissioner-latin.woff2) format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:480px;background:var(--bg);color:var(--ink);font:16px/1.42 Commissioner,system-ui,sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
+body{margin:0 auto;max-width:480px;background:var(--bg);color:var(--ink);font:16px/1.42 Commissioner,system-ui,sans-serif;padding-bottom:calc(120px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
 a{color:var(--link);text-underline-offset:3px}
 h1{font-size:28px;font-weight:750;line-height:1.15;letter-spacing:-.015em;margin:4px 0 16px}
 h2{font-size:18px;font-weight:700;margin:0 0 10px}h2.apart{margin:26px 0 10px}
@@ -89,11 +89,15 @@ fieldset{border:0;padding:0;margin:0 0 15px}legend{font-weight:600;font-size:15p
 .picker.small{min-height:0;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:2px 12px;padding:12px;text-align:left}.picker.small .i{width:28px;height:28px}.picker.small small{flex-basis:100%}
 .cover{display:block;margin:0 0 18px;padding:0}.cover img{display:block;width:100%;height:210px;object-fit:cover;border-radius:12px}
 
-/* Κάτω μπάρα */
-.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;align-items:flex-end;background:var(--card);border-top:1px solid var(--line);padding:0 4px calc(6px + env(safe-area-inset-bottom));z-index:2}
-.tabs a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0 4px;font-size:12px;font-weight:600;color:var(--soft);text-decoration:none;white-space:nowrap}
-.tabs a.on{color:var(--sign);box-shadow:inset 0 4px var(--sign)}
-.tabs .snap{color:var(--ink);padding-top:0}.tabs .snap span{display:flex;align-items:center;justify-content:center;width:62px;height:62px;margin-top:-22px;border-radius:50%;background:var(--sign);color:var(--sign-ink);border:4px solid var(--card)}.snap .i{width:29px;height:29px}
+/* Κάτω μπάρα: καντράν. Η κάμερα είναι ο άξονας, η βελόνα δείχνει την ανοιχτή καρτέλα. */
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;background:var(--card);border-top:1px solid var(--line);padding:0 4px calc(6px + env(safe-area-inset-bottom));z-index:2}
+.tabs a{min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 0 4px;font-size:12px;font-weight:600;color:var(--soft);text-decoration:none;white-space:nowrap}
+.tabs a.on{color:var(--sign)}
+.dash{position:absolute;left:50%;top:-42.500px;width:128px;height:60px;margin-left:-64px;pointer-events:none}
+.d-body{fill:var(--card)}.d-edge,.d-tick,.d-stop{fill:none;stroke:var(--line)}.d-tick{stroke:var(--edge);stroke-width:1.500}.d-stop{stroke:var(--ink);stroke-width:2.500}
+.needle{fill:var(--sign);transform-origin:64px 56px}.to-home{transform:rotate(-72deg)}.to-history{transform:rotate(-36deg)}.to-trip{transform:rotate(36deg)}.to-tasks{transform:rotate(72deg)}
+.tabs .snap{position:relative;color:var(--ink);padding:0 0 4px;justify-content:flex-end}.tabs .snap span{position:absolute;top:-14px;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:var(--sign);color:var(--sign-ink)}.snap .i{width:27px;height:27px}
+.switch{display:grid;grid-template-columns:1fr 1fr;margin:0 0 20px;padding:4px;border-radius:12px;background:var(--card)}.switch a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;color:var(--soft);font-weight:650;text-decoration:none}.switch a.on{background:var(--tile);color:var(--sign-ink)}
 
 /* Στενά κινητά */
 @media(max-width:379px){.tabs a{font-size:11px}}
